@@ -114,6 +114,46 @@ class _ClockState extends State<_Clock> {
   Widget build(BuildContext context) => widget.builder(context, _now);
 }
 
+/// Where the driver card will be, until the order goes out for delivery.
+class _AwaitingDriverCard extends StatelessWidget {
+  const _AwaitingDriverCard();
+
+  static const cardKey = ValueKey('awaiting-driver');
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: cardKey,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
+            child: const Icon(Icons.person_search_outlined, color: AppColors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('جاري تعيين سائق لطلبك...', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w800)),
+                Text('يظهر هنا اسم السائق ومركبته فور خروج طلبك للتوصيل.', style: AppTextStyles.caption),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A driver position older than this is flagged as possibly out of date.
 const _driverStaleAfter = Duration(minutes: 3);
 
@@ -130,6 +170,10 @@ class _Content extends ConsumerWidget {
     final showMap = status != OrderStatus.cancelled;
     final settings = ref.watch(storeSettingsProvider).valueOrNull;
     final showDriver = status == OrderStatus.outForDelivery && !order.isPickup;
+    // Before it leaves the store a delivery has no driver to show yet; only
+    // this order's own driver ever appears (driver_info from the server).
+    final awaitingDriver = !order.isPickup &&
+        (status == OrderStatus.pending || status == OrderStatus.confirmed || status == OrderStatus.preparing);
 
     final body = <Widget>[
       _ArrivalHeader(order: order, now: now),
@@ -144,6 +188,10 @@ class _Content extends ConsumerWidget {
       if (order.scheduledTime != null && status.isActive) ...[
         const SizedBox(height: 12),
         _SlotChip(order: order, now: now),
+      ],
+      if (awaitingDriver) ...[
+        const SizedBox(height: 16),
+        const _AwaitingDriverCard(),
       ],
       if (showDriver) ...[
         const SizedBox(height: 16),
@@ -698,6 +746,7 @@ class _TrackingMap extends ConsumerWidget {
       driver: driver?.point,
       driverStale: driver?.stale ?? false,
       driverAssumed: driver?.assumed ?? false,
+      driverIsCar: order.driverInfo?.isCar ?? false,
       tileProvider: ref.watch(orderMapTileProviderProvider),
       borderRadius: 0,
       topInset: topInset,

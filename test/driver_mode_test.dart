@@ -8,6 +8,8 @@ import 'package:aswaq_altaibat/features/driver/data/repositories/driver_reposito
 import 'package:aswaq_altaibat/features/driver/domain/entities/driver_order.dart';
 import 'package:aswaq_altaibat/features/driver/domain/entities/driver_profile.dart';
 import 'package:aswaq_altaibat/features/driver/presentation/pages/driver_dashboard_page.dart';
+import 'package:aswaq_altaibat/features/driver/presentation/providers/driver_location_sharing.dart';
+import 'package:aswaq_altaibat/features/location/data/services/location_service.dart';
 import 'package:aswaq_altaibat/features/driver/presentation/providers/driver_providers.dart';
 import 'package:aswaq_altaibat/features/driver/presentation/widgets/driver_order_card.dart';
 import 'package:aswaq_altaibat/features/orders/domain/entities/order_status.dart';
@@ -93,6 +95,11 @@ class _FakeDriverRepository implements DriverRepository {
   }
 
   @override
+  Future<void> updateLocation(String orderId, double latitude, double longitude) async {
+    calls.add('location:$orderId:$latitude,$longitude');
+  }
+
+  @override
   Stream<void> changes(String driverId) => pings.stream;
 }
 
@@ -160,10 +167,16 @@ void main() {
   group('driver dashboard', () {
     late _FakeDriverRepository repo;
     final launched = <Uri>[];
+    late StreamController<DriverFix> fixes;
+    var permission = LocationPermissionResult.granted;
+    var permissionAsks = 0;
 
     setUp(() {
       repo = _FakeDriverRepository();
       launched.clear();
+      fixes = StreamController<DriverFix>.broadcast();
+      permission = LocationPermissionResult.granted;
+      permissionAsks = 0;
     });
 
     Future<ProviderContainer> pumpDashboard(WidgetTester tester, {User? user = _user}) async {
@@ -176,6 +189,11 @@ void main() {
         externalLauncherProvider.overrideWithValue((uri) async {
           launched.add(uri);
           return true;
+        }),
+        driverPositionsProvider.overrideWithValue(() => fixes.stream),
+        driverLocationPermissionProvider.overrideWithValue(() async {
+          permissionAsks++;
+          return permission;
         }),
       ]);
       _containers.add(container);
@@ -343,6 +361,43 @@ void main() {
 
       expect(find.byType(DriverOrderCard), findsNWidgets(2));
       expect(find.text('#7B2E4D'), findsOneWidget);
+    });
+
+    screenTest('with an order on the road, the phone\'s position goes to it (at most every 10 s)', (tester) async {
+      repo.orders = [_order(status: 'out_for_delivery'), _order(id: _id2)];
+      await pumpDashboard(tester);
+      expect(find.text('موقعك يظهر للزبون على الخريطة مباشرة'), findsOneWidget);
+
+      fixes.add((latitude: 32.07, longitude: 36.09));
+      await tester.pump();
+      fixes.add((latitude: 32.08, longitude: 36.10)); // too soon: skipped
+      await tester.pump();
+
+      expect(repo.calls, ['location:$_id1:32.07,36.09'], reason: 'only the picked-up order, once');
+    });
+
+    screenTest('nothing on the road: no location prompt and no banner', (tester) async {
+      repo.orders = [_order()];
+      await pumpDashboard(tester);
+      expect(permissionAsks, 0);
+      expect(find.text('موقعك يظهر للزبون على الخريطة مباشرة'), findsNothing);
+    });
+
+    screenTest('picking up starts sharing; a refused permission says how to fix it', (tester) async {
+      permission = LocationPermissionResult.denied;
+      repo.orders = [_order()];
+      await pumpDashboard(tester);
+
+      await tester.tap(find.byKey(DriverOrderCard.pickUpKey(_id1)));
+      await tester.pumpAndSettle();
+
+      expect(permissionAsks, 1);
+      expect(find.textContaining('اسمح للتطبيق بالوصول إلى موقعك'), findsOneWidget);
+
+      permission = LocationPermissionResult.granted;
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+      expect(find.text('موقعك يظهر للزبون على الخريطة مباشرة'), findsOneWidget);
     });
 
     screenTest('no orders: says so', (tester) async {

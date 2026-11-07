@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/repositories/driver_repository.dart';
+import '../providers/driver_location_sharing.dart';
 import '../providers/driver_providers.dart';
 import '../widgets/driver_order_card.dart';
 
@@ -89,6 +90,7 @@ class _Dashboard extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _AvailabilityCard(name: name),
+          const _LocationSharingBanner(),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -204,6 +206,49 @@ class _AvailabilityCard extends ConsumerWidget {
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: Colors.white.withValues(alpha: 0.2),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Whether the customer can see this driver move; only shown while an order is
+/// out for delivery.
+class _LocationSharingBanner extends ConsumerWidget {
+  const _LocationSharingBanner();
+
+  static const bannerKey = ValueKey('driver-location-banner');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sharing = ref.watch(driverLocationSharingProvider);
+    final (IconData icon, Color color, String text, bool canRetry) = switch (sharing) {
+      LocationSharing.off => (Icons.location_off_outlined, AppColors.textMuted, '', false),
+      LocationSharing.starting => (Icons.my_location, AppColors.textSecondary, 'جارٍ تشغيل مشاركة الموقع...', false),
+      LocationSharing.sharing => (Icons.my_location, AppColors.success, 'موقعك يظهر للزبون على الخريطة مباشرة', false),
+      LocationSharing.denied => (Icons.location_disabled, AppColors.accent, 'اسمح للتطبيق بالوصول إلى موقعك ليتابعك الزبون على الخريطة', true),
+      LocationSharing.serviceOff => (Icons.location_disabled, AppColors.accent, 'شغّل خدمة الموقع (GPS) في هاتفك ليتابعك الزبون', true),
+    };
+    if (sharing == LocationSharing.off) return const SizedBox.shrink();
+    return Container(
+      key: bannerKey,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary))),
+          if (canRetry)
+            TextButton(
+              onPressed: () => ref.read(driverLocationSharingProvider.notifier).retry(),
+              child: const Text('إعادة المحاولة'),
+            ),
         ],
       ),
     );

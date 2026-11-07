@@ -1121,7 +1121,7 @@ void main() {
       expect(find.byKey(DriverCard.plateKey), findsOneWidget);
       expect(find.text('12-34567'), findsOneWidget);
       expect(find.text('JORDAN'), findsOneWidget);
-      expect(find.byIcon(Icons.two_wheeler), findsOneWidget);
+      expect(find.descendant(of: find.byType(DriverCard), matching: find.byIcon(Icons.two_wheeler)), findsOneWidget);
     });
 
     screenTest('a car shows the car icon', (tester) async {
@@ -1129,7 +1129,7 @@ void main() {
           .withDriverInfo(const DriverInfo(name: 'سالم', phone: '+962791112233', vehicleType: 'car', vehicleModel: 'Kia Picanto', vehicleColor: 'أحمر'));
       await pumpPage(tester);
       expect(find.text('🚗 سيارة Kia Picanto - أحمر'), findsOneWidget);
-      expect(find.byIcon(Icons.directions_car), findsOneWidget);
+      expect(find.descendant(of: find.byType(DriverCard), matching: find.byIcon(Icons.directions_car)), findsOneWidget);
       expect(find.byKey(DriverCard.plateKey), findsNothing, reason: 'no plate entered, no badge');
     });
 
@@ -1159,11 +1159,38 @@ void main() {
       expect(find.byType(DriverCard), findsNothing);
     });
 
+    screenTest('before it leaves the store: "جاري تعيين سائق لطلبك..." instead of a driver', (tester) async {
+      repo.tracking = _order(OrderStatus.preparing);
+      await pumpPage(tester);
+      expect(find.text('جاري تعيين سائق لطلبك...'), findsOneWidget);
+      expect(find.byType(DriverCard), findsNothing);
+    });
+
+    screenTest('on the road: the driver card replaces the waiting card', (tester) async {
+      repo.tracking = _order(OrderStatus.outForDelivery).withDriverInfo(const DriverInfo(name: 'خالد', phone: '+962791112233'));
+      await pumpPage(tester);
+      expect(find.text('جاري تعيين سائق لطلبك...'), findsNothing);
+      expect(find.byType(DriverCard), findsOneWidget);
+    });
+
+    screenTest('a driver in a car is drawn as a car on the map', (tester) async {
+      repo.tracking = _order(
+        OrderStatus.outForDelivery,
+        driver: DriverLocation(latitude: 32.08, longitude: 36.12, updatedAt: DateTime.now()),
+      ).withDriverInfo(const DriverInfo(name: 'سالم', vehicleType: 'car'));
+      await pumpPage(tester);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('map-marker-driver')), matching: find.byIcon(Icons.directions_car)),
+        findsOneWidget,
+      );
+    });
+
     screenTest('pickup orders have no driver card', (tester) async {
       repo.tracking = _pickupOrder(OrderStatus.outForDelivery);
       await pumpPage(tester);
       expect(find.byType(DriverCard), findsNothing);
       expect(find.byKey(const ValueKey('map-eta-progress')), findsNothing);
+      expect(find.text('جاري تعيين سائق لطلبك...'), findsNothing);
     });
 
     screenTest('the shop phone puts a call button on the map', (tester) async {

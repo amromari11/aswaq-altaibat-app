@@ -20,6 +20,7 @@ class OrderMap extends StatefulWidget {
     this.driver,
     this.driverStale = false,
     this.driverAssumed = false,
+    this.driverIsCar = false,
     this.tileProvider,
     this.borderRadius = 16,
     this.topInset = 0,
@@ -42,6 +43,9 @@ class OrderMap extends StatefulWidget {
   /// shared a location yet), so it's [store]. Drawn beside the store pin rather
   /// than on top of it, so the two don't hide each other.
   final bool driverAssumed;
+
+  /// Draw the driver as a car instead of a scooter (backend 021's vehicle_type).
+  final bool driverIsCar;
 
   /// Tests pass a blank provider so no network tile requests are made.
   final TileProvider? tileProvider;
@@ -179,7 +183,7 @@ class _OrderMapState extends State<OrderMap> {
                         height: _driverHeight,
                         // Beside the point, not centred on it, while only assumed.
                         alignment: widget.driverAssumed ? const Alignment(1.5, 0) : Alignment.center,
-                        child: _DriverMarker(stale: widget.driverStale),
+                        child: _DriverMarker(stale: widget.driverStale, isCar: widget.driverIsCar),
                       ),
                     ],
                   ),
@@ -303,9 +307,10 @@ class _Tag extends StatelessWidget {
 }
 
 class _DriverMarker extends StatelessWidget {
-  const _DriverMarker({required this.stale});
+  const _DriverMarker({required this.stale, this.isCar = false});
 
   final bool stale;
+  final bool isCar;
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +329,7 @@ class _DriverMarker extends StatelessWidget {
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6)],
           ),
-          child: const Icon(Icons.delivery_dining, color: Colors.white, size: 22),
+          child: Icon(isCar ? Icons.directions_car : Icons.delivery_dining, color: Colors.white, size: 22),
         ),
         // Balances the tag above, so the circle's centre is the marker's centre.
         const Spacer(),

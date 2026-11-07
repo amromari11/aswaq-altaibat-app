@@ -63,6 +63,13 @@ class DriverRepository {
         return DeliveryResult.fromJson(Map<String, dynamic>.from(json as Map));
       });
 
+  /// Puts the driver on the customer's live map for [orderId] (backend 022;
+  /// only while that order is out for delivery).
+  Future<void> updateLocation(String orderId, double latitude, double longitude) => _call(() => _client.rpc(
+        'driver_update_location',
+        params: {'p_order_id': orderId, 'p_latitude': latitude, 'p_longitude': longitude},
+      ));
+
   /// Fires whenever an order is assigned to / taken from [driverId] or changes
   /// status (019's `driver:<id>` ping), and on every (re)connect so a change
   /// missed while offline is caught up.
