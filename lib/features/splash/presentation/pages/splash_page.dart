@@ -8,6 +8,7 @@ import 'package:lottie/lottie.dart';
 import '../../../../core/constants/brand_assets.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../driver/presentation/providers/driver_providers.dart';
 
 /// Branded splash: the delivery-scooter animation and the store slogan,
@@ -47,19 +48,27 @@ class _SplashPageState extends ConsumerState<SplashPage> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    // A restored driver session opens driver mode; the role lookup runs
-    // during the animation, and any failure falls back to the store.
-    final isDriver = _checkDriver();
-    Timer(_splashDuration, () async {
-      final driver = await isDriver;
+    // A restored driver session opens driver mode. The role lookup runs during
+    // the animation; if it hasn't answered when the splash ends (slow network,
+    // cold start) the store opens and a late "driver" still switches over, as
+    // long as nobody has navigated away from home in the meantime.
+    final router = ref.read(appRouterProvider);
+    bool? driver;
+    _checkDriver().then((value) {
+      driver = value;
+      if (value && !mounted && router.routerDelegate.currentConfiguration.uri.path == '/home') {
+        router.go('/driver');
+      }
+    });
+    Timer(_splashDuration, () {
       if (!mounted) return;
-      context.go(driver ? '/driver' : '/home');
+      context.go(driver == true ? '/driver' : '/home');
     });
   }
 
   Future<bool> _checkDriver() async {
     try {
-      final profile = await ref.read(driverProfileProvider.future).timeout(const Duration(seconds: 4));
+      final profile = await ref.read(driverProfileProvider.future).timeout(const Duration(seconds: 20));
       return profile.isDriver;
     } catch (_) {
       return false;

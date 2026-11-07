@@ -17,6 +17,7 @@ class DriverDashboardPage extends ConsumerWidget {
   const DriverDashboardPage({super.key});
 
   static const availabilityKey = ValueKey('driver-availability');
+  static const storeKey = ValueKey('driver-back-to-store');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +47,16 @@ class DriverDashboardPage extends ConsumerWidget {
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
         title: const Text('وضع السائق'),
+        // Opened from the account tab there's a back arrow; a driver sent here
+        // straight after sign-in gets a way to the store instead.
+        leading: context.canPop()
+            ? null
+            : IconButton(
+                key: storeKey,
+                tooltip: 'العودة للمتجر',
+                icon: const Icon(Icons.storefront_outlined),
+                onPressed: () => context.go('/home'),
+              ),
         actions: [
           if (user != null)
             IconButton(

@@ -215,6 +215,13 @@ void main() {
       expect(find.textContaining('غير مسجّل كسائق'), findsNothing);
     });
 
+    screenTest('a driver who landed here can go back to the store', (tester) async {
+      await pumpDashboard(tester);
+      await tester.tap(find.byKey(DriverDashboardPage.storeKey));
+      await tester.pumpAndSettle();
+      expect(find.text('HOME'), findsOneWidget);
+    });
+
     screenTest('signed out, it asks for the driver to sign in', (tester) async {
       await pumpDashboard(tester, user: null);
       expect(find.textContaining('سجّل الدخول بحساب السائق'), findsOneWidget);
