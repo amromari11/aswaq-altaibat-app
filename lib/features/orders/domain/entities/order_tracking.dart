@@ -52,17 +52,47 @@ class DriverLocation {
   int get hashCode => Object.hash(latitude, longitude, updatedAt);
 }
 
-/// Who is delivering and how to reach them (backend 016). Only present while
-/// the order is out for delivery, and only if the shop entered it.
+/// Who is delivering, on what, and how to reach them (backend 016, vehicle
+/// from 021). Only present while the order is out for delivery.
 class DriverInfo {
-  const DriverInfo({this.name, this.phone});
+  const DriverInfo({
+    this.name,
+    this.phone,
+    this.vehicleType,
+    this.vehicleModel,
+    this.vehicleColor,
+    this.plateNumber,
+  });
 
+  /// The driver's Arabic name when the shop entered one, else their name.
   final String? name;
 
   /// E.164, e.g. +962791112233.
   final String? phone;
 
+  /// 'scooter' or 'car'.
+  final String? vehicleType;
+  final String? vehicleModel;
+  final String? vehicleColor;
+
+  /// Jordanian plate, e.g. 12-34567.
+  final String? plateNumber;
+
   bool get hasPhone => phone != null && phone!.isNotEmpty;
+
+  bool get isCar => vehicleType == 'car';
+
+  /// "سكوتر SYM - أبيض", or null when nothing about the vehicle is known.
+  String? get vehicleLineAr {
+    final kind = switch (vehicleType) {
+      'scooter' => 'سكوتر',
+      'car' => 'سيارة',
+      _ => null,
+    };
+    final details = [vehicleModel, vehicleColor].whereType<String>().join(' - ');
+    final line = [if (kind != null) kind, if (details.isNotEmpty) details].join(' ');
+    return line.isEmpty ? null : line;
+  }
 
   factory DriverInfo.fromJson(Map<String, dynamic> json) {
     String? clean(Object? v) {
@@ -70,14 +100,28 @@ class DriverInfo {
       return (text == null || text.isEmpty) ? null : text;
     }
 
-    return DriverInfo(name: clean(json['name']), phone: clean(json['phone']));
+    return DriverInfo(
+      name: clean(json['name']),
+      phone: clean(json['phone']),
+      vehicleType: clean(json['vehicle_type']),
+      vehicleModel: clean(json['vehicle_model']),
+      vehicleColor: clean(json['vehicle_color']),
+      plateNumber: clean(json['plate_number']),
+    );
   }
 
   @override
-  bool operator ==(Object other) => other is DriverInfo && other.name == name && other.phone == phone;
+  bool operator ==(Object other) =>
+      other is DriverInfo &&
+      other.name == name &&
+      other.phone == phone &&
+      other.vehicleType == vehicleType &&
+      other.vehicleModel == vehicleModel &&
+      other.vehicleColor == vehicleColor &&
+      other.plateNumber == plateNumber;
 
   @override
-  int get hashCode => Object.hash(name, phone);
+  int get hashCode => Object.hash(name, phone, vehicleType, vehicleModel, vehicleColor, plateNumber);
 }
 
 /// One order as `get_order_tracking` returns it.

@@ -1106,6 +1106,33 @@ void main() {
       expect(launched.map((u) => u.toString()), ['tel:+962791112233', 'https://wa.me/962791112233']);
     });
 
+    screenTest('driver card: Arabic name, vehicle with model and colour, and a Jordanian plate', (tester) async {
+      repo.tracking = _order(OrderStatus.outForDelivery).withDriverInfo(const DriverInfo(
+        name: 'خالد أحمد',
+        phone: '+962791112233',
+        vehicleType: 'scooter',
+        vehicleModel: 'SYM',
+        vehicleColor: 'أبيض',
+        plateNumber: '12-34567',
+      ));
+      await pumpPage(tester);
+      expect(find.text('خالد أحمد'), findsOneWidget);
+      expect(find.text('🛵 سكوتر SYM - أبيض'), findsOneWidget);
+      expect(find.byKey(DriverCard.plateKey), findsOneWidget);
+      expect(find.text('12-34567'), findsOneWidget);
+      expect(find.text('JORDAN'), findsOneWidget);
+      expect(find.byIcon(Icons.two_wheeler), findsOneWidget);
+    });
+
+    screenTest('a car shows the car icon', (tester) async {
+      repo.tracking = _order(OrderStatus.outForDelivery)
+          .withDriverInfo(const DriverInfo(name: 'سالم', phone: '+962791112233', vehicleType: 'car', vehicleModel: 'Kia Picanto', vehicleColor: 'أحمر'));
+      await pumpPage(tester);
+      expect(find.text('🚗 سيارة Kia Picanto - أحمر'), findsOneWidget);
+      expect(find.byIcon(Icons.directions_car), findsOneWidget);
+      expect(find.byKey(DriverCard.plateKey), findsNothing, reason: 'no plate entered, no badge');
+    });
+
     screenTest('no driver details: the buttons reach the shop, and the card says so', (tester) async {
       storeSettings = _branchWithPhone;
       repo.tracking = _order(OrderStatus.outForDelivery);
@@ -1288,10 +1315,22 @@ void main() {
         'delivery_fee': 0,
         'total_price': 1,
         'delivery_address': 'x',
-        'driver_info': {'name': 'سالم', 'phone': '+962791112233'},
+        'driver_info': {
+          'name': 'سالم',
+          'phone': '+962791112233',
+          'vehicle_type': 'car',
+          'vehicle_model': 'Kia',
+          'vehicle_color': ' ',
+          'plate_number': '12-34567',
+        },
         'items': [],
       });
-      expect(order.driverInfo, const DriverInfo(name: 'سالم', phone: '+962791112233'));
+      expect(
+        order.driverInfo,
+        const DriverInfo(name: 'سالم', phone: '+962791112233', vehicleType: 'car', vehicleModel: 'Kia', plateNumber: '12-34567'),
+        reason: 'blank fields are dropped',
+      );
+      expect(order.driverInfo!.vehicleLineAr, 'سيارة Kia');
       expect(order.withDriver(null).driverInfo, order.driverInfo);
       expect(order.withDriverInfo(null).driverInfo, isNull);
       expect(_order(OrderStatus.preparing).driverInfo, isNull, reason: 'older servers send none');
