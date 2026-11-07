@@ -32,7 +32,7 @@ class DriverDashboardPage extends ConsumerWidget {
       );
     } else if (profile.isLoading && !profile.hasValue) {
       body = const Center(child: CircularProgressIndicator());
-    } else if (!(profile.valueOrNull?.isDriver ?? false)) {
+    } else if (!(profile.valueOrNull?.canUseDriverMode ?? false)) {
       body = _Message(
         icon: Icons.no_accounts_outlined,
         text: 'هذا الحساب غير مسجّل كسائق.\nتواصل مع إدارة المتجر لتفعيل وضع السائق.',

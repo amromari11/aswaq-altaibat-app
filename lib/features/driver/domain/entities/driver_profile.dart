@@ -11,4 +11,8 @@ class DriverProfile {
   final String? fullName;
 
   bool get isDriver => role == 'driver';
+
+  /// Drivers and admins may open driver mode (backend 020); only drivers are
+  /// sent there automatically after signing in.
+  bool get canUseDriverMode => role == 'driver' || role == 'admin';
 }

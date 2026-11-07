@@ -54,15 +54,10 @@ class AccountPage extends ConsumerWidget {
               style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
-            if (ref.watch(isDriverProvider))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.delivery_dining, color: AppColors.accent),
-                title: const Text('وضع السائق'),
-                subtitle: const Text('طلباتك المسندة وحالة التوفر'),
-                trailing: const Icon(Icons.chevron_left),
-                onTap: () => context.go('/driver'),
-              ),
+            if (ref.watch(canUseDriverModeProvider)) ...[
+              const _DriverModeTile(),
+              const SizedBox(height: 8),
+            ],
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.location_on_outlined, color: AppColors.primary),
@@ -109,6 +104,60 @@ class AccountPage extends ConsumerWidget {
 }
 
 /// Set/change the profile phone — double entry, no OTP.
+/// The way into driver mode for drivers and admins: a branded card rather than
+/// a plain row, so it can't be missed among the account options.
+class _DriverModeTile extends StatelessWidget {
+  const _DriverModeTile();
+
+  static const tileKey = ValueKey('account-driver-mode');
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: tileKey,
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => context.push('/driver'),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: AppColors.headerGradient,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(color: AppColors.primary.withValues(alpha: 0.25), blurRadius: 14, offset: const Offset(0, 6)),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+                child: const Icon(Icons.delivery_dining, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('وضع السائق 🛵', style: AppTextStyles.h3.copyWith(color: Colors.white)),
+                    Text(
+                      'الانتقال لإدارة وتوصيل الطلبات',
+                      style: AppTextStyles.caption.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_left, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PhoneSheet extends ConsumerStatefulWidget {
   const _PhoneSheet();
 

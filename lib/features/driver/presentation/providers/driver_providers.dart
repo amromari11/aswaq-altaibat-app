@@ -24,6 +24,11 @@ final isDriverProvider = Provider<bool>((ref) {
   return ref.watch(driverProfileProvider).valueOrNull?.isDriver ?? false;
 });
 
+/// True for drivers and admins: the account tab offers them driver mode.
+final canUseDriverModeProvider = Provider<bool>((ref) {
+  return ref.watch(driverProfileProvider).valueOrNull?.canUseDriverMode ?? false;
+});
+
 /// The "متاح للتوصيل" switch. Flips immediately and rolls back if the
 /// database refuses, so the admin's live view and the switch never disagree
 /// for longer than one round trip.

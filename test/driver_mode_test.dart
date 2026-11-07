@@ -208,6 +208,13 @@ void main() {
       expect(repo.fetches, 0);
     });
 
+    screenTest('an admin can open driver mode too', (tester) async {
+      repo.profile = const DriverProfile(role: 'admin', fullName: 'المدير');
+      await pumpDashboard(tester);
+      expect(find.byKey(DriverDashboardPage.availabilityKey), findsOneWidget);
+      expect(find.textContaining('غير مسجّل كسائق'), findsNothing);
+    });
+
     screenTest('signed out, it asks for the driver to sign in', (tester) async {
       await pumpDashboard(tester, user: null);
       expect(find.textContaining('سجّل الدخول بحساب السائق'), findsOneWidget);
@@ -342,7 +349,7 @@ void main() {
       final container = ProviderContainer(overrides: [
         currentUserProvider.overrideWithValue(_user),
         profilePhoneProvider.overrideWith((ref) async => null),
-        isDriverProvider.overrideWithValue(driver),
+        canUseDriverModeProvider.overrideWithValue(driver),
       ]);
       _containers.add(container);
       await tester.pumpWidget(UncontrolledProviderScope(
@@ -352,14 +359,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    screenTest('a driver gets a way back into driver mode', (tester) async {
+    screenTest('a driver or admin gets a way into driver mode', (tester) async {
       await pumpAccount(tester, driver: true);
-      expect(find.text('وضع السائق'), findsOneWidget);
+      expect(find.text('وضع السائق 🛵'), findsOneWidget);
+      expect(find.text('الانتقال لإدارة وتوصيل الطلبات'), findsOneWidget);
     });
 
     screenTest('a customer does not', (tester) async {
       await pumpAccount(tester, driver: false);
-      expect(find.text('وضع السائق'), findsNothing);
+      expect(find.text('وضع السائق 🛵'), findsNothing);
+    });
+
+    test('drivers and admins may use driver mode; only drivers are routed there', () {
+      const driver = DriverProfile(role: 'driver');
+      const admin = DriverProfile(role: 'admin');
+      expect([driver.canUseDriverMode, admin.canUseDriverMode, DriverProfile.customer.canUseDriverMode], [true, true, false]);
+      expect([driver.isDriver, admin.isDriver], [true, false]);
     });
   });
 }
