@@ -15,7 +15,7 @@ import '../../../search/data/voice_search_service.dart';
 import '../../../search/presentation/providers/search_input_providers.dart';
 import '../../domain/entities/product.dart';
 import '../providers/home_providers.dart';
-import '../widgets/category_bubble_row.dart';
+import '../widgets/category_pill_row.dart';
 import '../widgets/delivery_header.dart';
 import '../widgets/home_search_bar.dart';
 import '../widgets/order_again_row.dart';
@@ -96,7 +96,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         const SliverToBoxAdapter(child: DeliveryHeader()),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
             child: HomeSearchBar(
               controller: _searchController,
               listening: _listening,
@@ -104,6 +104,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               onSubmitted: _setSearch,
               onVoice: _toggleVoice,
               onScan: _scanBarcode,
+              onFilter: _openFilter,
             ),
           ),
         ),
@@ -145,22 +146,81 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  /// The search bar's filter button: pick a category from a sheet.
+  Future<void> _openFilter() async {
+    final categories = ref.read(categoriesProvider).valueOrNull ?? const [];
+    final selectedId = ref.read(selectedCategoryProvider);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('تصفية حسب القسم', style: AppTextStyles.h3),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('الكل'),
+                    selected: selectedId == null,
+                    onSelected: (_) {
+                      ref.read(selectedCategoryProvider.notifier).state = null;
+                      Navigator.pop(sheetContext);
+                    },
+                  ),
+                  for (final c in categories)
+                    ChoiceChip(
+                      label: Text(c.nameAr),
+                      selected: c.id == selectedId,
+                      onSelected: (_) {
+                        ref.read(selectedCategoryProvider.notifier).state = c.id;
+                        Navigator.pop(sheetContext);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildCategories() {
     final categories = ref.watch(categoriesProvider);
     final selectedId = ref.watch(selectedCategoryProvider);
     return categories.when(
       data: (data) {
         if (data.isEmpty) return const SizedBox.shrink();
-        return CategoryBubbleRow(
-          categories: data,
-          selectedCategoryId: selectedId,
-          onSelected: (category) {
-            ref.read(selectedCategoryProvider.notifier).state =
-                selectedId == category.id ? null : category.id;
-          },
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(
+              title: 'الأقسام',
+              actionLabel: 'عرض الكل',
+              onAction: () => context.push('/categories'),
+            ),
+            const SizedBox(height: 10),
+            CategoryPillRow(
+              categories: data,
+              selectedCategoryId: selectedId,
+              onAll: () => ref.read(selectedCategoryProvider.notifier).state = null,
+              onSelected: (category) {
+                ref.read(selectedCategoryProvider.notifier).state =
+                    selectedId == category.id ? null : category.id;
+              },
+            ),
+          ],
         );
       },
-      loading: () => const _ShimmerBlock(height: 92, borderRadius: 16),
+      loading: () => const _ShimmerBlock(height: 48, borderRadius: 24),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
@@ -202,6 +262,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         children: [
           _SectionHeader(
             title: 'الأكثر مبيعاً',
+            actionKey: bestSellersToggleKey,
             actionLabel: canExpand ? (_showAllBestSellers ? 'عرض أقل' : 'عرض الكل') : null,
             onAction: () => setState(() => _showAllBestSellers = !_showAllBestSellers),
           ),
@@ -292,10 +353,14 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
+/// The best-sellers "عرض الكل / عرض أقل" button.
+const bestSellersToggleKey = ValueKey('best-sellers-toggle');
+
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.actionLabel, this.onAction});
+  const _SectionHeader({required this.title, this.actionLabel, this.onAction, this.actionKey});
 
   final String title;
+  final Key? actionKey;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -306,6 +371,7 @@ class _SectionHeader extends StatelessWidget {
         Expanded(child: Text(title, style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w800))),
         if (actionLabel != null)
           TextButton(
+            key: actionKey,
             onPressed: onAction,
             style: TextButton.styleFrom(
               foregroundColor: AppColors.accent,

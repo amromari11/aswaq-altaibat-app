@@ -12,6 +12,7 @@ class HomeSearchBar extends StatelessWidget {
     this.controller,
     this.onVoice,
     this.onScan,
+    this.onFilter,
     this.listening = false,
   });
 
@@ -27,14 +28,48 @@ class HomeSearchBar extends StatelessWidget {
   /// Open the barcode scanner; the button is hidden when null.
   final VoidCallback? onScan;
 
+  /// Open the category filter; the button is hidden when null.
+  final VoidCallback? onFilter;
+
   /// True while the microphone is listening (the button turns red).
   final bool listening;
 
   static const voiceKey = ValueKey('search-voice');
   static const scanKey = ValueKey('search-scan');
+  static const filterKey = ValueKey('search-filter');
 
   @override
   Widget build(BuildContext context) {
+    final field = _field();
+    if (onFilter == null) return field;
+    return Row(
+      children: [
+        Expanded(child: field),
+        const SizedBox(width: 10),
+        Semantics(
+          button: true,
+          label: 'تصفية حسب القسم',
+          child: InkWell(
+            key: filterKey,
+            onTap: onFilter,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4))],
+              ),
+              child: const Icon(Icons.tune, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _field() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,

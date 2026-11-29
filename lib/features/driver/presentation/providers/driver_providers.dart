@@ -24,6 +24,17 @@ final isDriverProvider = Provider<bool>((ref) {
   return ref.watch(driverProfileProvider).valueOrNull?.isDriver ?? false;
 });
 
+/// Whether a change in the signed-in user's profile should open driver mode:
+/// only when it *becomes* known that they are a driver (first load, sign-in,
+/// or a retry after an expired session refreshed), and only from the store
+/// home or the login screen, so it never pulls someone out of checkout or back
+/// into driver mode after they chose the store.
+bool shouldOpenDriverMode(AsyncValue<DriverProfile>? previous, AsyncValue<DriverProfile> next, String path) {
+  final was = previous?.valueOrNull?.isDriver ?? false;
+  final now = next.valueOrNull?.isDriver ?? false;
+  return !was && now && (path == '/home' || path == '/login');
+}
+
 /// True for drivers and admins: the account tab offers them driver mode.
 final canUseDriverModeProvider = Provider<bool>((ref) {
   return ref.watch(driverProfileProvider).valueOrNull?.canUseDriverMode ?? false;

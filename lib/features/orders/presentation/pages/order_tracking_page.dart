@@ -207,8 +207,16 @@ class _Content extends ConsumerWidget {
       const SizedBox(height: 16),
       if (status != OrderStatus.cancelled) ...[
         _Card(
-          title: 'مراحل الطلب',
-          child: OrderStepper(status: status, orderType: order.orderType),
+          title: 'حالة الطلب',
+          child: OrderStepper(
+            status: status,
+            orderType: order.orderType,
+            // Placed at created_at; the step it is on now was reached at updated_at.
+            times: {
+              0: order.createdAt,
+              if (status.step > 0 || status == OrderStatus.delivered) status.step: order.updatedAt,
+            },
+          ),
         ),
         const SizedBox(height: 16),
       ],

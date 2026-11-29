@@ -430,7 +430,7 @@ void main() {
 
     testWidgets('shows the four stages in order', (tester) async {
       await pumpStepper(tester, OrderStatus.pending);
-      final titles = ['تم الاستلام', 'قيد التحضير', 'خرج للتوصيل', 'تم التسليم'];
+      final titles = ['تم تأكيد الطلب', 'جاري التجهيز', 'خرج للتوصيل', 'تم التسليم'];
       final tops = [for (final t in titles) tester.getTopLeft(find.text(t)).dy];
       expect(tops, [...tops]..sort(), reason: 'top to bottom in order');
       for (final t in titles) {
@@ -439,9 +439,9 @@ void main() {
     });
 
     for (final c in {
-      OrderStatus.pending: (done: 0, active: 'تم الاستلام'),
-      OrderStatus.confirmed: (done: 0, active: 'تم الاستلام'),
-      OrderStatus.preparing: (done: 1, active: 'قيد التحضير'),
+      OrderStatus.pending: (done: 0, active: 'تم تأكيد الطلب'),
+      OrderStatus.confirmed: (done: 0, active: 'تم تأكيد الطلب'),
+      OrderStatus.preparing: (done: 1, active: 'جاري التجهيز'),
       OrderStatus.outForDelivery: (done: 2, active: 'خرج للتوصيل'),
     }.entries) {
       testWidgets('${c.key.name}: ${c.value.done} step(s) done, "${c.value.active}" highlighted', (tester) async {
@@ -451,10 +451,26 @@ void main() {
       });
     }
 
+    testWidgets('reached steps show when they happened', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: _noAnimation,
+          child: Scaffold(
+            body: OrderStepper(
+              status: OrderStatus.preparing,
+              times: {0: DateTime(2026, 11, 29, 12, 40), 1: DateTime(2026, 11, 29, 12, 52)},
+            ),
+          ),
+        ),
+      ));
+      expect(find.text('استلمنا طلبك · 12:40'), findsOneWidget);
+      expect(find.text('نجهّز منتجاتك · 12:52'), findsOneWidget);
+    });
+
     testWidgets('delivered: every step is complete and none is "active"', (tester) async {
       await pumpStepper(tester, OrderStatus.delivered);
       expect(find.byIcon(Icons.check), findsNWidgets(4));
-      for (final t in ['تم الاستلام', 'قيد التحضير', 'خرج للتوصيل', 'تم التسليم']) {
+      for (final t in ['تم تأكيد الطلب', 'جاري التجهيز', 'خرج للتوصيل', 'تم التسليم']) {
         expect(tester.widget<Text>(find.text(t)).style!.color, isNot(AppColors.accent));
       }
     });

@@ -14,6 +14,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/cart/presentation/providers/cart_abandonment_provider.dart';
 import 'features/cart/presentation/providers/cart_provider.dart';
+import 'features/driver/domain/entities/driver_profile.dart';
 import 'features/driver/presentation/providers/driver_providers.dart';
 import 'features/location/presentation/providers/location_providers.dart';
 
@@ -85,6 +86,16 @@ class AswaqAltaibatApp extends ConsumerWidget {
     // page) does it fall back to pendingRedirectProvider or /home.
     // Sign-out clears local cart/address state only, without touching the
     // saved server-side copies.
+    // A driver lands in driver mode as soon as their role is known. On a cold
+    // start with an expired session the first lookup can fail; the profile is
+    // fetched again once Supabase refreshes the session, and this catches it.
+    ref.listen<AsyncValue<DriverProfile>>(driverProfileProvider, (previous, next) {
+      final router = ref.read(appRouterProvider);
+      if (shouldOpenDriverMode(previous, next, router.routerDelegate.currentConfiguration.uri.path)) {
+        router.go('/driver');
+      }
+    });
+
     ref.listen<User?>(currentUserProvider, (previous, next) {
       // The same device now belongs to someone else (or to a guest again).
       if (previous?.id != next?.id) {

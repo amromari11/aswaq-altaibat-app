@@ -1,3 +1,10 @@
+import 'package:aswaq_altaibat/core/theme/app_colors.dart';
+import 'package:aswaq_altaibat/core/widgets/app_shell.dart';
+import 'package:aswaq_altaibat/features/favorites/presentation/pages/favorites_page.dart';
+import 'package:aswaq_altaibat/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:aswaq_altaibat/features/home/presentation/widgets/category_pill_row.dart';
+import 'package:aswaq_altaibat/features/home/domain/entities/category.dart';
+import 'package:aswaq_altaibat/features/products/presentation/pages/product_details_page.dart';
 import 'package:aswaq_altaibat/core/supabase/supabase_providers.dart';
 import 'package:aswaq_altaibat/core/widgets/brand_logo.dart';
 import 'package:aswaq_altaibat/features/banners/domain/entities/promo_banner.dart';
@@ -6,10 +13,10 @@ import 'package:aswaq_altaibat/features/banners/presentation/widgets/promo_banne
 import 'package:aswaq_altaibat/features/cart/data/repositories/cart_repository.dart';
 import 'package:aswaq_altaibat/features/cart/domain/entities/fulfillment.dart';
 import 'package:aswaq_altaibat/features/cart/presentation/providers/cart_provider.dart';
+import 'package:aswaq_altaibat/features/home/presentation/widgets/delivery_header.dart';
 import 'package:aswaq_altaibat/features/cart/presentation/providers/fulfillment_providers.dart';
 import 'package:aswaq_altaibat/features/categories/presentation/providers/selected_category_provider.dart';
 import 'package:aswaq_altaibat/features/home/data/repositories/home_repository.dart';
-import 'package:aswaq_altaibat/features/home/domain/entities/category.dart';
 import 'package:aswaq_altaibat/features/home/domain/entities/product.dart';
 import 'package:aswaq_altaibat/features/home/presentation/pages/home_page.dart';
 import 'package:aswaq_altaibat/features/home/presentation/providers/home_providers.dart';
@@ -128,6 +135,7 @@ void main() {
           routes: [
             GoRoute(path: '/', builder: (_, __) => const Scaffold(body: HomePage())),
             GoRoute(path: '/account', builder: (_, __) => const Scaffold(body: Text('ACCOUNT PAGE'))),
+            GoRoute(path: '/cart', builder: (_, __) => const Scaffold(body: Text('CART PAGE'))),
             GoRoute(path: '/addresses', builder: (_, __) => const Scaffold(body: Text('ADDRESSES PAGE'))),
             GoRoute(
               path: '/scan',
@@ -191,11 +199,16 @@ void main() {
       expect(find.text('ADDRESSES PAGE'), findsOneWidget);
     });
 
-    testWidgets('the account button goes to the account page', (tester) async {
-      await pumpHome(tester);
-      await tester.tap(find.byIcon(Icons.person_outline));
+    testWidgets('the cart pill shows the item count and opens the cart', (tester) async {
+      final container = await pumpHome(tester);
+      expect(find.descendant(of: find.byKey(DeliveryHeader.cartKey), matching: find.text('0')), findsOneWidget);
+      container.read(cartProvider.notifier).add(_product('p', price: 2));
+      container.read(cartProvider.notifier).add(_product('p', price: 2));
+      await tester.pump();
+      expect(find.descendant(of: find.byKey(DeliveryHeader.cartKey), matching: find.text('2')), findsOneWidget);
+      await tester.tap(find.byKey(DeliveryHeader.cartKey));
       await tester.pumpAndSettle();
-      expect(find.text('ACCOUNT PAGE'), findsOneWidget);
+      expect(find.text('CART PAGE'), findsOneWidget);
     });
 
     test('delivery time ranges', () {
@@ -319,14 +332,15 @@ void main() {
       await pumpHome(tester, setup: _Setup()..bestSellers = many);
       expect(find.text('الأكثر مبيعاً'), findsOneWidget);
       expect(find.byType(ProductCard), findsNWidgets(6));
-      expect(find.text('عرض الكل'), findsOneWidget);
+      final toggle = find.byKey(bestSellersToggleKey);
+      expect(find.descendant(of: toggle, matching: find.text('عرض الكل')), findsOneWidget);
 
-      await tester.tap(find.text('عرض الكل'));
+      await tester.tap(toggle);
       await tester.pump();
       expect(find.byType(ProductCard), findsNWidgets(9));
-      expect(find.text('عرض أقل'), findsOneWidget);
+      expect(find.descendant(of: toggle, matching: find.text('عرض أقل')), findsOneWidget);
 
-      await tester.tap(find.text('عرض أقل'));
+      await tester.tap(toggle);
       await tester.pump();
       expect(find.byType(ProductCard), findsNWidgets(6));
     });
@@ -334,7 +348,7 @@ void main() {
     testWidgets('a short list has no "show all"', (tester) async {
       await pumpHome(tester, setup: _Setup()..bestSellers = many.take(3).toList());
       expect(find.byType(ProductCard), findsNWidgets(3));
-      expect(find.text('عرض الكل'), findsNothing);
+      expect(find.byKey(bestSellersToggleKey), findsNothing);
     });
 
     testWidgets('nothing to show (or an older server): the shelf is simply not there', (tester) async {
@@ -444,7 +458,6 @@ void main() {
     testWidgets('"أضف" becomes a "− 1 +" control, and back', (tester) async {
       await pumpCard(tester, _product('p', price: 2));
       expect(find.byKey(ProductCard.addKey), findsOneWidget);
-      expect(find.text('أضف'), findsOneWidget);
 
       await tester.tap(find.byKey(ProductCard.addKey));
       await tester.pump();
@@ -543,6 +556,202 @@ void main() {
       expect(find.byType(PositionedDirectional), findsNWidgets(3));
     });
   });
+
+  group('category pills', () {
+    const cats = [
+      Category(id: 'c1', name: 'Dairy', nameAr: 'ألبان وأجبان'),
+      Category(id: 'c2', name: 'Snacks', nameAr: 'سناكس وسكاكر'),
+    ];
+
+    Future<void> pumpPills(WidgetTester tester, {String? selected, ValueChanged<Category>? onSelected, VoidCallback? onAll, double scale = 1}) {
+      return tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: CategoryPillRow(
+                categories: cats,
+                selectedCategoryId: selected,
+                onSelected: onSelected ?? (_) {},
+                onAll: onAll ?? () {},
+              ),
+            ),
+          ),
+        ),
+      ));
+    }
+
+    Color pillColor(WidgetTester tester, Key key) {
+      final box = tester.widget<AnimatedContainer>(find.descendant(of: find.byKey(key), matching: find.byType(AnimatedContainer)));
+      return (box.decoration! as BoxDecoration).color!;
+    }
+
+    testWidgets('"الكل" first and active when no category is chosen', (tester) async {
+      await pumpPills(tester);
+      expect(find.text('الكل'), findsOneWidget);
+      expect(pillColor(tester, CategoryPillRow.allKey), AppColors.primary);
+      expect(pillColor(tester, CategoryPillRow.pillKey('c1')), AppColors.surface);
+    });
+
+    testWidgets('the chosen category is filled navy; taps report the category or "all"', (tester) async {
+      Category? picked;
+      var all = 0;
+      await pumpPills(tester, selected: 'c2', onSelected: (c) => picked = c, onAll: () => all++);
+      expect(pillColor(tester, CategoryPillRow.pillKey('c2')), AppColors.primary);
+      expect(pillColor(tester, CategoryPillRow.allKey), AppColors.surface);
+      await tester.tap(find.text('ألبان وأجبان'));
+      await tester.tap(find.text('الكل'));
+      expect(picked?.id, 'c1');
+      expect(all, 1);
+    });
+
+    testWidgets('no overflow at 2x text', (tester) async {
+      await pumpPills(tester, scale: 2);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('favourites', () {
+    late ProviderContainer container;
+
+    List<Override> overrides() => [
+          currentUserProvider.overrideWithValue(null),
+          cartRepositoryProvider.overrideWithValue(_FakeCartRepository()),
+          zonesProvider.overrideWith((ref) async => const [_zone]),
+          categoriesProvider.overrideWith((ref) async => const []),
+          savedAddressesProvider.overrideWith((ref) => _Preset(ref, [_address])),
+        ];
+
+    testWidgets('the heart on a card toggles the favourite and is remembered on the device', (tester) async {
+      container = ProviderContainer(overrides: overrides());
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(body: Center(child: SizedBox(width: 180, height: 290, child: ProductCard(product: _product('p1'))))),
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+
+      await tester.tap(find.byKey(ProductCard.favoriteKey));
+      await tester.pump();
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(container.read(favoritesProvider), ['p1']);
+      expect((await SharedPreferences.getInstance()).getStringList('favorite_product_ids'), ['p1']);
+
+      await tester.tap(find.byKey(ProductCard.favoriteKey));
+      await tester.pump();
+      expect(container.read(favoritesProvider), isEmpty);
+    });
+
+    testWidgets('the المفضلة tab: empty state, then the hearted products', (tester) async {
+      container = ProviderContainer(overrides: [
+        ...overrides(),
+        favoriteProductsProvider.overrideWith((ref) async => ref.watch(favoritesProvider).isEmpty ? <Product>[] : [_product('p1')]),
+      ]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: FavoritesPage())),
+      ));
+      await tester.pump();
+      expect(find.text('لا توجد منتجات في المفضلة بعد'), findsOneWidget);
+
+      container.read(favoritesProvider.notifier).toggle('p1');
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(ProductCard), findsOneWidget);
+    });
+  });
+
+  group('product page', () {
+    late ProviderContainer container;
+
+    Future<void> pumpDetails(WidgetTester tester, Product product, {List<Product> similar = const []}) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      container = ProviderContainer(overrides: [
+        currentUserProvider.overrideWithValue(null),
+        cartRepositoryProvider.overrideWithValue(_FakeCartRepository()),
+        zonesProvider.overrideWith((ref) async => const [_zone]),
+        categoriesProvider.overrideWith((ref) async => const [Category(id: 'c1', name: 'Dairy', nameAr: 'ألبان وأجبان')]),
+        savedAddressesProvider.overrideWith((ref) => _Preset(ref, [_address])),
+        categoryProductsProvider.overrideWith((ref, id) async => similar),
+      ]);
+      addTearDown(container.dispose);
+      final router = GoRouter(initialLocation: '/p', routes: [
+        GoRoute(path: '/p', builder: (_, __) => ProductDetailsPage(productId: product.id, initial: product)),
+        GoRoute(path: '/cart', builder: (_, __) => const Scaffold(body: Text('CART PAGE'))),
+        GoRoute(path: '/product/:id', builder: (_, s) => Scaffold(body: Text('PRODUCT ${s.pathParameters['id']}'))),
+      ]);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('name, category, price in JOD and the description', (tester) async {
+      await pumpDetails(tester, const Product(id: 'p1', categoryId: 'c1', name: 'Milk', nameAr: 'حليب كامل الدسم', price: 1.5, discountPrice: 1.2, unit: '1 لتر', description: 'حليب طازج.'));
+      expect(find.text('حليب كامل الدسم'), findsNWidgets(2), reason: 'header and title');
+      expect(find.text('ألبان وأجبان · 1 لتر'), findsOneWidget);
+      expect(find.text('1.200 د.أ'), findsOneWidget);
+      expect(find.text('1.500 د.أ'), findsOneWidget, reason: 'struck-through original');
+      expect(find.text('خصم 20%'), findsOneWidget);
+      expect(find.text('الوصف'), findsOneWidget);
+      expect(find.text('حليب طازج.'), findsOneWidget);
+    });
+
+    testWidgets('"أضف إلى السلة" adds, then becomes a stepper; "اطلب الآن" opens the cart', (tester) async {
+      await pumpDetails(tester, _product('p1'));
+      await tester.tap(find.byKey(ProductDetailsPage.addKey));
+      await tester.pump();
+      expect(container.read(cartItemCountProvider), 1);
+      expect(find.text('1 في السلة'), findsOneWidget);
+
+      await tester.tap(find.byKey(ProductDetailsPage.buyKey));
+      await tester.pumpAndSettle();
+      expect(find.text('CART PAGE'), findsOneWidget);
+      expect(container.read(cartItemCountProvider), 1, reason: 'already in the cart: not added twice');
+    });
+
+    testWidgets('"اطلب الآن" on its own adds one and opens the cart', (tester) async {
+      await pumpDetails(tester, _product('p1'));
+      await tester.tap(find.byKey(ProductDetailsPage.buyKey));
+      await tester.pumpAndSettle();
+      expect(container.read(cartItemCountProvider), 1);
+      expect(find.text('CART PAGE'), findsOneWidget);
+    });
+
+    testWidgets('similar products from the same category, without this one', (tester) async {
+      await pumpDetails(tester, _product('p1'), similar: [_product('p1'), _product('p2', name: 'لبن')]);
+      expect(find.text('منتجات مشابهة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('similar-p1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('similar-p2')));
+      await tester.pumpAndSettle();
+      expect(find.text('PRODUCT p2'), findsOneWidget);
+    });
+
+    testWidgets('out of stock: both actions are disabled', (tester) async {
+      await pumpDetails(tester, const Product(id: 'x', categoryId: 'c1', name: 'n', nameAr: 'نافد', price: 2, stockStatus: StockStatus.outOfStock));
+      expect(tester.widget<OutlinedButton>(find.byKey(ProductDetailsPage.addKey)).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.byKey(ProductDetailsPage.buyKey)).onPressed, isNull);
+    });
+  });
+
+  test('the five tabs, in order', () {
+    expect([for (final t in AppShell.tabs) t.label], ['الرئيسية', 'المفضلة', 'طلباتي', 'العروض', 'حسابي']);
+  });
+
 }
 
 /// Addresses preloaded into state, without the sync-to-server path of a real save.

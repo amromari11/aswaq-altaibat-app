@@ -8,6 +8,9 @@ import '../../features/cart/presentation/pages/cart_page.dart';
 import '../../features/cart/presentation/pages/checkout_page.dart';
 import '../../features/categories/presentation/pages/categories_page.dart';
 import '../../features/driver/presentation/pages/driver_dashboard_page.dart';
+import '../../features/favorites/presentation/pages/favorites_page.dart';
+import '../../features/home/domain/entities/product.dart';
+import '../../features/products/presentation/pages/product_details_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/location/domain/entities/saved_address.dart';
 import '../../features/location/presentation/pages/address_form_page.dart';
@@ -30,6 +33,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cart', builder: (context, state) => const CartPage()),
       GoRoute(path: '/checkout', builder: (context, state) => const CheckoutPage()),
       GoRoute(path: '/driver', builder: (context, state) => const DriverDashboardPage()),
+      GoRoute(path: '/categories', builder: (context, state) => const CategoriesPage()),
+      // The card passes the product along for an instant page; a link with
+      // just the id loads it.
+      GoRoute(
+        path: '/product/:id',
+        builder: (context, state) => ProductDetailsPage(
+          productId: state.pathParameters['id']!,
+          initial: state.extra is Product ? state.extra as Product : null,
+        ),
+      ),
       // The token rides in the query string (not `extra`) so the link still
       // works after a browser reload.
       GoRoute(
@@ -65,15 +78,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: '/home', builder: (context, state) => const HomePage())],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(path: '/categories', builder: (context, state) => const CategoriesPage()),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [GoRoute(path: '/offers', builder: (context, state) => const OffersPage())],
+            routes: [GoRoute(path: '/favorites', builder: (context, state) => const FavoritesPage())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/orders', builder: (context, state) => const MyOrdersPage())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/offers', builder: (context, state) => const OffersPage())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/account', builder: (context, state) => const AccountPage())],

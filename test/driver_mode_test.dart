@@ -406,6 +406,27 @@ void main() {
     });
   });
 
+  group('opening driver mode automatically', () {
+    const driver = AsyncData(DriverProfile(role: 'driver'));
+    const customer = AsyncData(DriverProfile.customer);
+
+    test('when the role becomes known on the store home or login screen', () {
+      expect(shouldOpenDriverMode(null, driver, '/home'), isTrue);
+      expect(shouldOpenDriverMode(const AsyncLoading(), driver, '/login'), isTrue);
+      expect(shouldOpenDriverMode(const AsyncError('expired', StackTrace.empty), driver, '/home'), isTrue,
+          reason: 'a first lookup that failed on an expired session, then succeeded');
+    });
+
+    test('never elsewhere, never for customers, never again once known', () {
+      expect(shouldOpenDriverMode(null, driver, '/checkout'), isFalse);
+      expect(shouldOpenDriverMode(null, driver, '/splash'), isFalse, reason: 'the splash routes by itself');
+      expect(shouldOpenDriverMode(null, customer, '/home'), isFalse);
+      expect(shouldOpenDriverMode(driver, driver, '/home'), isFalse, reason: 'the driver chose the store');
+      expect(shouldOpenDriverMode(driver, const AsyncLoading<DriverProfile>().copyWithPrevious(driver), '/home'), isFalse,
+          reason: 'an hourly session refresh re-fetches without re-routing');
+    });
+  });
+
   group('account tab', () {
     Future<void> pumpAccount(WidgetTester tester, {required bool driver}) async {
       final container = ProviderContainer(overrides: [

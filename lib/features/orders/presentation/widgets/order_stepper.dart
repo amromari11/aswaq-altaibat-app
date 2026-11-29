@@ -7,16 +7,16 @@ import '../../domain/entities/order_status.dart';
 
 /// The four stages a customer follows, in order.
 const _steps = [
-  (title: 'تم الاستلام', caption: 'استلمنا طلبك', icon: Icons.receipt_long),
-  (title: 'قيد التحضير', caption: 'نجهّز منتجاتك', icon: Icons.shopping_basket),
+  (title: 'تم تأكيد الطلب', caption: 'استلمنا طلبك', icon: Icons.receipt_long),
+  (title: 'جاري التجهيز', caption: 'نجهّز منتجاتك', icon: Icons.shopping_basket),
   (title: 'خرج للتوصيل', caption: 'السائق في طريقه إليك', icon: Icons.delivery_dining),
   (title: 'تم التسليم', caption: 'وصل طلبك — بالهناء والعافية', icon: Icons.check_circle),
 ];
 
 /// The same four stages for an order collected at the branch.
 const _pickupSteps = [
-  (title: 'تم الاستلام', caption: 'استلمنا طلبك', icon: Icons.receipt_long),
-  (title: 'قيد التحضير', caption: 'نجهّز منتجاتك', icon: Icons.shopping_basket),
+  (title: 'تم تأكيد الطلب', caption: 'استلمنا طلبك', icon: Icons.receipt_long),
+  (title: 'جاري التجهيز', caption: 'نجهّز منتجاتك', icon: Icons.shopping_basket),
   (title: 'جاهز للاستلام', caption: 'تفضّل إلى الفرع', icon: Icons.storefront),
   (title: 'تم الاستلام من الفرع', caption: 'بالهناء والعافية', icon: Icons.check_circle),
 ];
@@ -24,10 +24,13 @@ const _pickupSteps = [
 /// Vertical timeline: finished steps are filled with a check, the current step
 /// is highlighted (with a gentle pulse), later steps are outlined.
 class OrderStepper extends StatelessWidget {
-  const OrderStepper({super.key, required this.status, this.orderType = OrderType.delivery});
+  const OrderStepper({super.key, required this.status, this.orderType = OrderType.delivery, this.times = const {}});
 
   final OrderStatus status;
   final OrderType orderType;
+
+  /// When a step was reached, by step index (0–3); steps without one show no time.
+  final Map<int, DateTime> times;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +53,7 @@ class OrderStepper extends StatelessWidget {
                     ? _StepState.active
                     : _StepState.upcoming,
             isLast: i == steps.length - 1,
+            time: times[i],
             // The line below a step is "travelled" once the next step is reached.
             lineDone: i < current || delivered,
           ),
@@ -60,6 +64,8 @@ class OrderStepper extends StatelessWidget {
 
 enum _StepState { done, active, upcoming }
 
+String _hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
 class _StepRow extends StatelessWidget {
   const _StepRow({
     super.key,
@@ -69,8 +75,10 @@ class _StepRow extends StatelessWidget {
     required this.state,
     required this.isLast,
     required this.lineDone,
+    this.time,
   });
 
+  final DateTime? time;
   final String title;
   final String caption;
   final IconData icon;
@@ -125,8 +133,10 @@ class _StepRow extends StatelessWidget {
                     ),
                   ),
                   if (isActive || isDone)
-                    Text(caption,
-                        style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                    Text(
+                      time == null ? caption : '$caption · ${_hhmm(time!)}',
+                      style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                    ),
                 ],
               ),
             ),

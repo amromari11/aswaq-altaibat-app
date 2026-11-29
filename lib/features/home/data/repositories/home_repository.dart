@@ -122,6 +122,14 @@ class HomeRepository {
     return products.isEmpty ? null : products.first;
   }
 
+  /// Active products by id (the favourites list), in the order of [ids].
+  Future<List<Product>> fetchProductsByIds(List<String> ids) async {
+    if (ids.isEmpty) return [];
+    final rows = await _client.from('products').select().inFilter('id', ids).eq('is_active', true);
+    final byId = {for (final p in _parseProducts(rows)) p.id: p};
+    return [for (final id in ids) if (byId[id] != null) byId[id]!];
+  }
+
   /// "Order again" — the most recent distinct products this signed-in user
   /// has actually bought, newest first. Empty for guests (no `user_id` to
   /// query), which the UI treats as "hide this row" rather than an error.

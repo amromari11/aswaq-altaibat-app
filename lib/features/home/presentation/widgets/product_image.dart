@@ -15,10 +15,13 @@ import '../../domain/entities/product.dart';
 /// Without one (most of the 11,000+ products for now) it shows its category's picture, framed on the
 /// same white tile and marked "صورة توضيحية" so nobody mistakes it for the exact product.
 class ProductImage extends ConsumerWidget {
-  const ProductImage({super.key, required this.product, this.radius = 14});
+  const ProductImage({super.key, required this.product, this.radius = 14, this.bordered = true});
 
   final Product product;
   final double radius;
+
+  /// Inner hairline border; off where the surrounding card already frames it.
+  final bool bordered;
 
   static const fallbackKey = ValueKey('product-image-fallback');
 
@@ -30,7 +33,7 @@ class ProductImage extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: AppColors.border),
+        border: bordered ? Border.all(color: AppColors.border) : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius - 1),
