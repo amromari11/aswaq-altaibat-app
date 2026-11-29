@@ -24,7 +24,7 @@ class OrderAgainRow extends StatelessWidget {
             width: 140,
             child: ProductCard(
               product: product,
-              onTap: () => onProductTap?.call(product),
+              onTap: onProductTap == null ? null : () => onProductTap!(product),
             ),
           );
         },

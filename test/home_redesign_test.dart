@@ -1,3 +1,4 @@
+import 'package:aswaq_altaibat/features/home/presentation/widgets/product_grid.dart';
 import 'package:aswaq_altaibat/core/theme/app_colors.dart';
 import 'package:aswaq_altaibat/core/widgets/app_shell.dart';
 import 'package:aswaq_altaibat/features/favorites/presentation/pages/favorites_page.dart';
@@ -746,6 +747,26 @@ void main() {
       expect(tester.widget<OutlinedButton>(find.byKey(ProductDetailsPage.addKey)).onPressed, isNull);
       expect(tester.widget<FilledButton>(find.byKey(ProductDetailsPage.buyKey)).onPressed, isNull);
     });
+  });
+
+  testWidgets('tapping a product in the home grid opens its page', (tester) async {
+    final container = ProviderContainer(overrides: [
+      currentUserProvider.overrideWithValue(null),
+      cartRepositoryProvider.overrideWithValue(_FakeCartRepository()),
+      zonesProvider.overrideWith((ref) async => const [_zone]),
+      categoriesProvider.overrideWith((ref) async => const []),
+      savedAddressesProvider.overrideWith((ref) => _Preset(ref, [_address])),
+    ]);
+    addTearDown(container.dispose);
+    final router = GoRouter(initialLocation: '/', routes: [
+      GoRoute(path: '/', builder: (_, __) => Scaffold(body: SingleChildScrollView(child: ProductGrid(products: [_product('p7')])))),
+      GoRoute(path: '/product/:id', builder: (_, s) => Scaffold(body: Text('PRODUCT ${s.pathParameters['id']}'))),
+    ]);
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: MaterialApp.router(routerConfig: router)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('منتج p7'));
+    await tester.pumpAndSettle();
+    expect(find.text('PRODUCT p7'), findsOneWidget);
   });
 
   test('the five tabs, in order', () {

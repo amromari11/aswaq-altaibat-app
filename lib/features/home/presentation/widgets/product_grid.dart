@@ -28,7 +28,8 @@ class ProductGrid extends StatelessWidget {
         final product = products[index];
         return ProductCard(
           product: product,
-          onTap: () => onProductTap?.call(product),
+          // No handler: the card opens the product page itself.
+          onTap: onProductTap == null ? null : () => onProductTap!(product),
         );
       },
     );
