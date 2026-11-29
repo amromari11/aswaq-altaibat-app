@@ -63,6 +63,16 @@ ProviderContainer _container({User? user, AddressesRepository? repo}) {
 }
 
 void main() {
+  test('the row sent to user_addresses fills the legacy title and allows no pin', () {
+    const a = SavedAddress(id: 'x', label: 'المنزل', zoneId: 'z1', details: 'شارع الجيش');
+    final row = a.toRow();
+    expect(row['title'], 'المنزل', reason: 'live NOT NULL column with no default (23502 without it)');
+    expect(row['label'], 'المنزل');
+    expect(row.containsKey('latitude') && row['latitude'] == null && row['longitude'] == null, isTrue,
+        reason: 'no map pin: both coordinates null, which the table allows');
+    expect(row.containsKey('user_id'), isFalse, reason: 'the repository adds the signed-in user id');
+  });
+
   group('SavedAddressesNotifier (guest)', () {
     test('first address becomes default; flagging another moves the default', () async {
       final n = _container().read(savedAddressesProvider.notifier);

@@ -79,7 +79,11 @@ class _AddressFormPageState extends ConsumerState<AddressFormPage> {
           .read(savedAddressesProvider.notifier)
           .upsert(existing == null ? address : address.copyWith(isPersisted: existing.isPersisted));
       if (mounted) context.pop();
-    } catch (_) {
+    } catch (error, stack) {
+      // The exact cause (e.g. a PostgrestException with its code) for debug logs;
+      // the customer gets the friendly message below.
+      debugPrint('Saving the address failed: $error');
+      debugPrintStack(stackTrace: stack, maxFrames: 8);
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
