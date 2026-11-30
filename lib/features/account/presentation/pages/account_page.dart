@@ -78,6 +78,7 @@ class AccountPage extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_left),
                 onTap: () => showModalBottomSheet<void>(
                   context: context,
+                  useRootNavigator: true,
                   isScrollControlled: true,
                   builder: (_) => const _PhoneSheet(),
                 ),

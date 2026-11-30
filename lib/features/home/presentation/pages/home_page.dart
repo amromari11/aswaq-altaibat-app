@@ -159,6 +159,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     final selectedId = ref.read(selectedCategoryProvider);
     await showModalBottomSheet<void>(
       context: context,
+      // Above the whole shell, so the cart bar and the assistant button don't float over it.
+      useRootNavigator: true,
       showDragHandle: true,
       backgroundColor: AppColors.surface,
       builder: (sheetContext) => SafeArea(
