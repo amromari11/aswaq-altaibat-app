@@ -11,7 +11,8 @@ import '../../../home/presentation/widgets/product_card.dart';
 /// a skeleton or error message, since this is a supplementary section,
 /// not core content the user is waiting on.
 class RecommendationsRow extends ConsumerWidget {
-  const RecommendationsRow({super.key, required this.title, required this.provider});
+  const RecommendationsRow(
+      {super.key, required this.title, required this.provider});
 
   final String title;
   final ProviderListenable<AsyncValue<List<Product>>> provider;

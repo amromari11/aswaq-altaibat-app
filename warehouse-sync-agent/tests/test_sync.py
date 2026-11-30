@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import sync_agent as sa  # noqa: E402
 
 PRODUCTS = {}  # sku -> row
+CATEGORIES = []
 CALLS = []
 
 
@@ -38,14 +39,35 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Length", str(len(out))); self.end_headers()
         self.wfile.write(out)
 
+    def _send(self, obj, code=200):
+        out = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Length", str(len(out))); self.end_headers()
+        self.wfile.write(out)
+
     def do_GET(self):
-        self.send_response(200); self.send_header("Content-Length", "2"); self.end_headers()
-        self.wfile.write(b"[]")
+        if "/categories" in self.path:
+            q = parse_qs(urlparse(self.path).query)["or"][0]
+            return self._send([c for c in CATEGORIES if f'"{c["name"]}"' in q][:1])
+        self._send([])
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if "/categories" in self.path:
+            cat = {"id": f"cat{len(CATEGORIES)}", "is_active": True, **body}
+            CATEGORIES.append(cat)
+            return self._send([cat], 201)
+        done = []
+        for row in body:
+            assert row["category_id"] and row["name"] and row["price"] >= 0 and row["stock_quantity"] >= 0
+            if row["sku"] not in PRODUCTS:  # on_conflict=sku, ignore-duplicates
+                PRODUCTS[row["sku"]] = row
+                done.append({"sku": row["sku"]})
+        self._send(done, 201)
 
 
 @pytest.fixture()
 def server():
-    PRODUCTS.clear(); CALLS.clear()
+    PRODUCTS.clear(); CALLS.clear(); CATEGORIES.clear()
     for sku in ("111", "222", "333", "444"):
         PRODUCTS[sku] = {"sku": sku, "price": 1.0, "stock_quantity": 0, "is_active": False, "category_id": "c"}
     srv = HTTPServer(("127.0.0.1", 0), Handler)
@@ -76,12 +98,15 @@ def test_folder_xlsx_delta_and_autohide(server, tmp_path):
                    ["999", "not in app", 1, 1], [None, "junk", 0, 0]])
     eng = sa.SyncEngine(make_cfg(server, tmp_path), tmp_path)
     r = eng.sync_now()
-    assert r.ok and r.read == 4 and r.skipped == 1 and r.unmatched == 1
+    assert r.ok and r.read == 4 and r.skipped == 1 and r.unmatched == 0 and r.inserted == 1
     assert PRODUCTS["111"]["is_active"] is True and PRODUCTS["111"]["stock_quantity"] == 10
     assert PRODUCTS["111"]["stock_status"] == "in_stock"
     assert PRODUCTS["222"]["is_active"] is False and PRODUCTS["222"]["stock_status"] == "out_of_stock"
     assert PRODUCTS["333"]["price"] == 3.5 and PRODUCTS["333"]["stock_status"] == "low_stock"
-    assert eng.in_stock_count() == 2
+    assert eng.in_stock_count() == 3
+    # the unknown barcode was inserted under the (auto-created) fallback category, visible in the app
+    assert PRODUCTS["999"]["category_id"] == CATEGORIES[0]["id"] and CATEGORIES[0]["name"] == "غير مصنف"
+    assert PRODUCTS["999"]["is_active"] is True and PRODUCTS["999"]["name_ar"] == "not in app"
 
     # unchanged file -> nothing pushed
     CALLS.clear()
@@ -94,6 +119,19 @@ def test_folder_xlsx_delta_and_autohide(server, tmp_path):
     assert r.changed == 2
     assert PRODUCTS["111"]["price"] == 2.75
     assert PRODUCTS["333"]["is_active"] is False
+
+
+def test_auto_insert_off_leaves_unknown_barcodes_unmatched_and_reuses_category(server, tmp_path):
+    (tmp_path / "exports").mkdir()
+    write_xlsx(tmp_path / "exports" / "inv.xlsx", [[999, "x", 1, 0], [998, "y", 2, 2]])
+    eng = sa.SyncEngine(make_cfg(server, tmp_path, auto_insert_new=False), tmp_path)
+    r = eng.sync_now()
+    assert r.inserted == 0 and r.unmatched == 2 and "999" not in PRODUCTS and CATEGORIES == []
+    eng.cfg["auto_insert_new"] = True; eng.cfg["retry_unmatched_minutes"] = -1  # turned on later: previously unmatched rows are retried
+    CATEGORIES.append({"id": "existing", "name": "غير مصنف", "is_active": True})
+    r = eng.sync_now()
+    assert r.inserted == 2 and PRODUCTS["999"]["is_active"] is False  # qty 0 -> inserted hidden
+    assert PRODUCTS["998"]["category_id"] == "existing" and len(CATEGORIES) == 1
 
 
 def test_csv_cp1256_semicolon(server, tmp_path):

@@ -13,10 +13,13 @@ class HomeRepository {
         .from('categories')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .order('display_order', ascending: true)
         .order('name_ar', ascending: true);
 
-    return (rows as List).map((row) => Category.fromJson(row as Map<String, dynamic>)).toList();
+    return (rows as List)
+        .map((row) => Category.fromJson(row as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<Product>> fetchWeeklyOffers({int limit = 10}) async {
@@ -24,6 +27,7 @@ class HomeRepository {
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .eq('is_weekly_offer', true)
         .order('created_at', ascending: false)
         .limit(limit);
@@ -36,6 +40,7 @@ class HomeRepository {
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .eq('is_app_exclusive', true)
         .order('created_at', ascending: false)
         .limit(limit);
@@ -52,17 +57,20 @@ class HomeRepository {
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .order('created_at', ascending: false)
         .limit(limit);
 
     return _parseProducts(rows);
   }
 
-  Future<List<Product>> fetchByCategory(String categoryId, {int limit = 40}) async {
+  Future<List<Product>> fetchByCategory(String categoryId,
+      {int limit = 40}) async {
     final rows = await _client
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .eq('category_id', categoryId)
         .order('created_at', ascending: false)
         .limit(limit);
@@ -96,6 +104,7 @@ class HomeRepository {
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .or(searchFilter(query))
         .limit(limit);
 
@@ -107,8 +116,10 @@ class HomeRepository {
   /// server yet, so Home simply leaves the section out.
   Future<List<Product>> fetchBestSellers({int limit = 20}) async {
     try {
-      final rows = await _client.rpc('best_sellers', params: {'p_limit': limit});
-      return _parseProducts(rows);
+      final rows =
+          await _client.rpc('best_sellers', params: {'p_limit': limit});
+      // The RPC only checks is_active / stock_status; the app also requires real stock.
+      return _parseProducts(rows).where((p) => p.stockQuantity > 0).toList();
     } on PostgrestException {
       return [];
     }
@@ -116,8 +127,13 @@ class HomeRepository {
 
   /// One active product by id, or null if it is gone or hidden (a banner may point at one).
   Future<Product?> fetchProduct(String id) async {
-    final rows =
-        await _client.from('products').select().eq('id', id).eq('is_active', true).limit(1);
+    final rows = await _client
+        .from('products')
+        .select()
+        .eq('id', id)
+        .eq('is_active', true)
+        .gt('stock_quantity', 0)
+        .limit(1);
     final products = _parseProducts(rows);
     return products.isEmpty ? null : products.first;
   }
@@ -125,9 +141,17 @@ class HomeRepository {
   /// Active products by id (the favourites list), in the order of [ids].
   Future<List<Product>> fetchProductsByIds(List<String> ids) async {
     if (ids.isEmpty) return [];
-    final rows = await _client.from('products').select().inFilter('id', ids).eq('is_active', true);
+    final rows = await _client
+        .from('products')
+        .select()
+        .inFilter('id', ids)
+        .eq('is_active', true)
+        .gt('stock_quantity', 0);
     final byId = {for (final p in _parseProducts(rows)) p.id: p};
-    return [for (final id in ids) if (byId[id] != null) byId[id]!];
+    return [
+      for (final id in ids)
+        if (byId[id] != null) byId[id]!
+    ];
   }
 
   /// "Order again" — the most recent distinct products this signed-in user
@@ -156,6 +180,8 @@ class HomeRepository {
   }
 
   List<Product> _parseProducts(Object? rows) {
-    return (rows as List).map((row) => Product.fromJson(row as Map<String, dynamic>)).toList();
+    return (rows as List)
+        .map((row) => Product.fromJson(row as Map<String, dynamic>))
+        .toList();
   }
 }

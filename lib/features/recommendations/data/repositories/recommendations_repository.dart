@@ -39,6 +39,7 @@ class RecommendationsRepository {
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .inFilter('category_id', categoryIds.toList())
         .order('created_at', ascending: false)
         .limit(limit + purchasedProductIds.length);
@@ -60,9 +61,11 @@ class RecommendationsRepository {
         .from('categories')
         .select('id')
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .limit(8);
-    final categoryIds =
-        (categoryRows as List).map((row) => (row as Map<String, dynamic>)['id'] as String).toList();
+    final categoryIds = (categoryRows as List)
+        .map((row) => (row as Map<String, dynamic>)['id'] as String)
+        .toList();
     if (categoryIds.isEmpty) return [];
 
     final perCategory = (limit / categoryIds.length).ceil().clamp(1, limit);
@@ -73,10 +76,12 @@ class RecommendationsRepository {
           .from('products')
           .select()
           .eq('is_active', true)
+          .gt('stock_quantity', 0)
           .eq('category_id', categoryId)
           .order('created_at', ascending: false)
           .limit(perCategory);
-      results.addAll((rows as List).map((row) => Product.fromJson(row as Map<String, dynamic>)));
+      results.addAll((rows as List)
+          .map((row) => Product.fromJson(row as Map<String, dynamic>)));
     }
     return results.take(limit).toList();
   }
@@ -94,6 +99,7 @@ class RecommendationsRepository {
         .from('products')
         .select()
         .eq('is_active', true)
+        .gt('stock_quantity', 0)
         .inFilter('category_id', categoryIds)
         .order('created_at', ascending: false)
         .limit(limit + excludeProductIds.length);

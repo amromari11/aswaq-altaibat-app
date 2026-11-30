@@ -5,7 +5,8 @@ import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../home/domain/entities/product.dart';
 import '../../data/repositories/recommendations_repository.dart';
 
-final recommendationsRepositoryProvider = Provider<RecommendationsRepository>((ref) {
+final recommendationsRepositoryProvider =
+    Provider<RecommendationsRepository>((ref) {
   return RecommendationsRepository(ref.watch(supabaseClientProvider));
 });
 
@@ -28,7 +29,8 @@ final cartComplementaryProvider = FutureProvider<List<Product>>((ref) async {
   final items = ref.watch(cartItemsListProvider);
   if (items.isEmpty) return [];
 
-  final categoryIds = items.map((item) => item.product.categoryId).toSet().toList();
+  final categoryIds =
+      items.map((item) => item.product.categoryId).toSet().toList();
   final excludeProductIds = items.map((item) => item.product.id).toList();
 
   return ref.watch(recommendationsRepositoryProvider).fetchComplementary(

@@ -5,9 +5,11 @@ Two sources (config "mode"):
   folder    watch a folder for new/updated .xlsx / .csv inventory exports
 
 Only changed rows are pushed (state cached in a tiny local SQLite file).
-Products are matched by `sku` (= POS barcode) and UPDATED only: this agent never
-creates products (category_id is mandatory and managed from the admin dashboard).
-`is_active` follows `stock_quantity > 0`.
+Products are matched by `sku` (= POS barcode). Barcodes not yet in Supabase are
+inserted automatically (config `auto_insert_new`) into the fallback category
+"غير مصنف" (same one import_products.py uses; created if missing) so they show up
+in the app; recategorise them later in the admin dashboard. `is_active` follows
+`stock_quantity > 0`.
 
 Run:  python sync_agent.py            GUI + tray
       python sync_agent.py --once     one sync, print result, exit (for Task Scheduler)
@@ -95,6 +97,8 @@ def load_config(path: Path) -> dict:
     cfg.setdefault("missing_safety_ratio", 0.5)
     cfg.setdefault("low_stock_threshold", 5)
     cfg.setdefault("retry_unmatched_minutes", 60)
+    cfg.setdefault("auto_insert_new", True)
+    cfg.setdefault("fallback_category_name", "غير مصنف")
     cfg.setdefault("state_file", "sync_state.sqlite")
     cfg.setdefault("log_file", "sync_agent.log")
     cfg.setdefault("folder", {}).setdefault("columns", DEFAULT_COLUMNS)
@@ -285,6 +289,34 @@ class SupabaseClient:
                 time.sleep(2 * (attempt + 1))
         return set()
 
+    def fallback_category_id(self, name: str) -> str:
+        """id of the (active) fallback category called ``name``; created when it doesn't exist."""
+        base = self.url.rsplit("/", 1)[0]
+        quoted = '"' + name.replace('"', '""') + '"'
+        r = self.session.get(f"{base}/categories", params={
+            "select": "id,is_active", "or": f"(name.eq.{quoted},name_ar.eq.{quoted})", "limit": "1"}, timeout=30)
+        if r.status_code >= 400:
+            raise RuntimeError(f"Supabase {r.status_code}: {r.text[:200]}")
+        rows = r.json()
+        if rows:
+            if not rows[0].get("is_active", True):
+                log.warning("Fallback category '%s' is inactive: new items stay hidden until you activate it", name)
+            return rows[0]["id"]
+        r = self.session.post(f"{base}/categories", data=json.dumps(
+            {"name": name, "name_ar": name, "is_active": True}), timeout=30)
+        if r.status_code >= 400:
+            raise RuntimeError(f"Supabase {r.status_code}: {r.text[:200]}")
+        return r.json()[0]["id"]
+
+    def insert_products(self, payload: list[dict]) -> set[str]:
+        """Insert new products (skus that already exist are ignored); returns the skus now present."""
+        headers = {"Prefer": "resolution=ignore-duplicates,return=representation"}
+        r = self.session.post(self.url, params={"on_conflict": "sku", "select": "sku"},
+                              data=json.dumps(payload), headers=headers, timeout=60)
+        if r.status_code >= 400:
+            raise RuntimeError(f"Supabase {r.status_code}: {r.text[:200]}")
+        return {row["sku"] for row in r.json()}
+
     def ping(self) -> None:
         r = self.session.get(self.url, params={"select": "sku", "limit": "1"}, timeout=15)
         if r.status_code >= 400:
@@ -301,6 +333,7 @@ class SyncResult:
     changed: int = 0
     updated: int = 0
     unmatched: int = 0
+    inserted: int = 0
     deactivated: int = 0
     message: str = ""
     finished: datetime = field(default_factory=datetime.now)
@@ -356,7 +389,6 @@ class SyncEngine:
         if not rows:
             raise ValueError("المصدر لا يحتوي أي صفوف صالحة؛ تم إيقاف المزامنة")
         known = self.state.load()
-        low = self.cfg["low_stock_threshold"]
         retry_after = self.cfg["retry_unmatched_minutes"] * 60
         now = time.time()
 
@@ -385,8 +417,7 @@ class SyncEngine:
             groups[(r.price, r.qty)].append(r.barcode)
         jobs = []
         for (price, qty), skus in groups.items():
-            status = "out_of_stock" if qty <= 0 else "low_stock" if qty <= low else "in_stock"
-            values = {"price": price, "stock_quantity": qty, "is_active": qty > 0, "stock_status": status}
+            values = {"price": price, "stock_quantity": qty, "is_active": qty > 0, "stock_status": self._status(qty)}
             for i in range(0, len(skus), CHUNK):
                 jobs.append((skus[i:i + CHUNK], values))
 
@@ -396,17 +427,38 @@ class SyncEngine:
                 matched |= found
 
         by_code = {r.barcode: r for r in changed + gone}
+
+        # new barcodes -> insert under the fallback category so they appear in the app
+        inserted: set[str] = set()
+        new_rows = [by_code[c] for c in by_code
+                    if c not in matched and (c not in known or known[c][2] == 0)]
+        if new_rows and self.cfg["auto_insert_new"]:
+            cat = self.client.fallback_category_id(self.cfg["fallback_category_name"])
+            payload = [{
+                "sku": r.barcode, "name": r.name or r.barcode, "name_ar": r.name or None,
+                "category_id": cat, "price": r.price, "stock_quantity": r.qty,
+                "stock_status": self._status(r.qty), "is_active": r.qty > 0,
+            } for r in new_rows]
+            for i in range(0, len(payload), 200):
+                inserted |= self.client.insert_products(payload[i:i + 200])
+            matched |= inserted
+            log.info("Inserted %d new products into '%s'", len(inserted), self.cfg["fallback_category_name"])
+
         self.state.save([(c, by_code[c].price, by_code[c].qty, 1 if c in matched else 0) for c in by_code])
         unmatched = [c for c in by_code if c not in matched]
         if unmatched:
-            log.warning("%d barcodes are not in Supabase (add them via the admin import): %s",
+            log.warning("%d barcodes are not in Supabase: %s",
                         len(unmatched), ", ".join(unmatched[:5]) + (" ..." if len(unmatched) > 5 else ""))
         res = SyncResult(read=len(rows), skipped=skipped, changed=len(changed) + len(gone),
-                         updated=len(matched), unmatched=len(unmatched), deactivated=len(gone),
+                         updated=len(matched) - len(inserted), inserted=len(inserted),
+                         unmatched=len(unmatched), deactivated=len(gone),
                          message=f"تمت المزامنة خلال {time.time() - t0:.1f} ثانية")
         log.info("Sync ok: read=%d changed=%d updated=%d unmatched=%d hidden=%d",
                  res.read, res.changed, res.updated, res.unmatched, res.deactivated)
         return res
+
+    def _status(self, qty: int) -> str:
+        return "out_of_stock" if qty <= 0 else "low_stock" if qty <= self.cfg["low_stock_threshold"] else "in_stock"
 
     def in_stock_count(self) -> int:
         return self.state.in_stock_count()

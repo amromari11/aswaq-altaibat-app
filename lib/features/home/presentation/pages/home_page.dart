@@ -52,10 +52,12 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.dispose();
   }
 
-  void _setSearch(String text) => ref.read(searchQueryProvider.notifier).state = text;
+  void _setSearch(String text) =>
+      ref.read(searchQueryProvider.notifier).state = text;
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _toggleVoice() async {
@@ -77,13 +79,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (started) {
       setState(() => _listening = true);
     } else {
-      _showMessage('البحث الصوتي غير متاح — اسمح باستخدام الميكروفون أو اكتب ما تبحث عنه.');
+      _showMessage(
+          'البحث الصوتي غير متاح — اسمح باستخدام الميكروفون أو اكتب ما تبحث عنه.');
     }
   }
 
   Future<void> _scanBarcode() async {
     final code = await context.push<String>('/scan');
-    if (code != null && code.trim().isNotEmpty && mounted) _setSearch(code.trim());
+    if (code != null && code.trim().isNotEmpty && mounted)
+      _setSearch(code.trim());
   }
 
   @override
@@ -120,7 +124,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               _buildBestSellers(),
               _buildProductSection(),
               const SizedBox(height: 24),
-              RecommendationsRow(title: 'قد يعجبك أيضاً', provider: homeRecommendationsProvider),
+              RecommendationsRow(
+                  title: 'قد يعجبك أيضاً',
+                  provider: homeRecommendationsProvider),
             ]),
           ),
         ),
@@ -137,7 +143,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           final messenger = ScaffoldMessenger.of(context);
           final opened = await openBanner(ref, banner);
           if (!opened && mounted) {
-            messenger.showSnackBar(const SnackBar(content: Text('تعذر فتح هذا العرض حالياً')));
+            messenger.showSnackBar(
+                const SnackBar(content: Text('تعذر فتح هذا العرض حالياً')));
           }
         },
       ),
@@ -180,7 +187,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label: Text(c.nameAr),
                       selected: c.id == selectedId,
                       onSelected: (_) {
-                        ref.read(selectedCategoryProvider.notifier).state = c.id;
+                        ref.read(selectedCategoryProvider.notifier).state =
+                            c.id;
                         Navigator.pop(sheetContext);
                       },
                     ),
@@ -211,7 +219,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             CategoryPillRow(
               categories: data,
               selectedCategoryId: selectedId,
-              onAll: () => ref.read(selectedCategoryProvider.notifier).state = null,
+              onAll: () =>
+                  ref.read(selectedCategoryProvider.notifier).state = null,
               onSelected: (category) {
                 ref.read(selectedCategoryProvider.notifier).state =
                     selectedId == category.id ? null : category.id;
@@ -247,14 +256,16 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// "الأكثر مبيعاً": what other customers buy most (last 30 days). Hidden while
   /// searching or browsing a category, and when the server has none to show.
   Widget _buildBestSellers() {
-    if (ref.watch(searchQueryProvider).trim().isNotEmpty || ref.watch(selectedCategoryProvider) != null) {
+    if (ref.watch(searchQueryProvider).trim().isNotEmpty ||
+        ref.watch(selectedCategoryProvider) != null) {
       return const SizedBox.shrink();
     }
     final best = ref.watch(bestSellersProvider).valueOrNull;
     if (best == null || best.isEmpty) return const SizedBox.shrink();
 
     final canExpand = best.length > _bestSellersPreview;
-    final shown = _showAllBestSellers ? best : best.take(_bestSellersPreview).toList();
+    final shown =
+        _showAllBestSellers ? best : best.take(_bestSellersPreview).toList();
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -263,8 +274,11 @@ class _HomePageState extends ConsumerState<HomePage> {
           _SectionHeader(
             title: 'الأكثر مبيعاً',
             actionKey: bestSellersToggleKey,
-            actionLabel: canExpand ? (_showAllBestSellers ? 'عرض أقل' : 'عرض الكل') : null,
-            onAction: () => setState(() => _showAllBestSellers = !_showAllBestSellers),
+            actionLabel: canExpand
+                ? (_showAllBestSellers ? 'عرض أقل' : 'عرض الكل')
+                : null,
+            onAction: () =>
+                setState(() => _showAllBestSellers = !_showAllBestSellers),
           ),
           const SizedBox(height: 12),
           ProductGrid(products: shown),
@@ -306,7 +320,11 @@ class _HomePageState extends ConsumerState<HomePage> {
         asyncProducts: ref.watch(latestProductsProvider),
         emptyMessage: 'لا توجد منتجات حالياً.',
         // Not the same products again right under "الأكثر مبيعاً".
-        exclude: {for (final p in ref.watch(bestSellersProvider).valueOrNull ?? const <Product>[]) p.id},
+        exclude: {
+          for (final p in ref.watch(bestSellersProvider).valueOrNull ??
+              const <Product>[])
+            p.id
+        },
       );
     }
 
@@ -330,7 +348,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         const SizedBox(height: 12),
         asyncProducts.when(
           data: (products) => _productGridOrEmpty(
-            exclude.isEmpty ? products : products.where((p) => !exclude.contains(p.id)).toList(),
+            exclude.isEmpty
+                ? products
+                : products.where((p) => !exclude.contains(p.id)).toList(),
             emptyMessage,
           ),
           loading: () => const _ShimmerGrid(),
@@ -357,7 +377,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 const bestSellersToggleKey = ValueKey('best-sellers-toggle');
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.actionLabel, this.onAction, this.actionKey});
+  const _SectionHeader(
+      {required this.title, this.actionLabel, this.onAction, this.actionKey});
 
   final String title;
   final Key? actionKey;
@@ -368,7 +389,9 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(title, style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w800))),
+        Expanded(
+            child: Text(title,
+                style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w800))),
         if (actionLabel != null)
           TextButton(
             key: actionKey,
@@ -378,7 +401,9 @@ class _SectionHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(0, 32),
             ),
-            child: Text(actionLabel!, style: AppTextStyles.caption.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
+            child: Text(actionLabel!,
+                style: AppTextStyles.caption.copyWith(
+                    color: AppColors.accent, fontWeight: FontWeight.w800)),
           ),
       ],
     );
@@ -422,7 +447,8 @@ class _ShimmerGrid extends StatelessWidget {
         crossAxisSpacing: 14,
         childAspectRatio: 0.62,
       ),
-      itemBuilder: (context, index) => const _ShimmerBlock(height: 260, borderRadius: 20),
+      itemBuilder: (context, index) =>
+          const _ShimmerBlock(height: 260, borderRadius: 20),
     );
   }
 }

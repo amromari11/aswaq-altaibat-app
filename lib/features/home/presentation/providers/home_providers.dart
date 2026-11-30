@@ -42,7 +42,8 @@ final orderAgainProvider = FutureProvider<List<Product>>((ref) {
   return ref.watch(homeRepositoryProvider).fetchOrderAgain(user.id);
 });
 
-final categoryProductsProvider = FutureProvider.family<List<Product>, String>((ref, categoryId) {
+final categoryProductsProvider =
+    FutureProvider.family<List<Product>, String>((ref, categoryId) {
   return ref.watch(homeRepositoryProvider).fetchByCategory(categoryId);
 });
 

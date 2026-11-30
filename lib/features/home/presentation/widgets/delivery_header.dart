@@ -28,13 +28,17 @@ class DeliveryHeader extends ConsumerWidget {
     final planner = ref.watch(slotPlannerProvider);
     final now = ref.watch(clockProvider)();
     final closed = planner != null && !planner.isOpenAt(now);
-    final location = address == null ? 'حدد موقع التوصيل' : '${address.label} · ${zone?.nameAr ?? ''}';
-    final cartCount = ref.watch(cartProvider.select((cart) => cart.values.fold<int>(0, (sum, item) => sum + item.quantity)));
+    final location = address == null
+        ? 'حدد موقع التوصيل'
+        : '${address.label} · ${zone?.nameAr ?? ''}';
+    final cartCount = ref.watch(cartProvider.select((cart) =>
+        cart.values.fold<int>(0, (sum, item) => sum + item.quantity)));
 
     return Container(
       width: double.infinity,
       color: AppColors.surface,
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 14),
+      padding: EdgeInsets.fromLTRB(
+          16, MediaQuery.of(context).padding.top + 8, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -44,8 +48,11 @@ class DeliveryHeader extends ConsumerWidget {
               const SizedBox(width: 8),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(20)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(20)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -53,13 +60,17 @@ class DeliveryHeader extends ConsumerWidget {
                     const SizedBox(width: 2),
                     Text(
                       'التوصيل خلال',
-                      style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w700),
+                      style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(width: 4),
                     Text(
                       eta == null ? 'أسرع ما يمكن' : etaRangeLabel(eta),
                       key: const ValueKey('delivery-eta'),
-                      style: AppTextStyles.caption.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w900),
+                      style: AppTextStyles.caption.copyWith(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w900),
                     ),
                   ],
                 ),
@@ -76,21 +87,27 @@ class DeliveryHeader extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('التوصيل إلى', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                      Text('التوصيل إلى',
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textSecondary)),
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.location_on, color: AppColors.accent, size: 18),
+                          const Icon(Icons.location_on,
+                              color: AppColors.accent, size: 18),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               location,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800),
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w800),
                             ),
                           ),
-                          const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary, size: 20),
+                          const Icon(Icons.keyboard_arrow_down,
+                              color: AppColors.textSecondary, size: 20),
                         ],
                       ),
                     ],
@@ -106,14 +123,16 @@ class DeliveryHeader extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Container(
                 key: const ValueKey('store-closed-chip'),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   'المتجر مغلق الآن — نفتح ${planner.settings.hoursLabel.split(' – ').first} ويمكنك جدولة طلبك',
-                  style: AppTextStyles.caption.copyWith(color: AppColors.accentDark, fontWeight: FontWeight.w700),
+                  style: AppTextStyles.caption.copyWith(
+                      color: AppColors.accentDark, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -145,14 +164,22 @@ class _CartPill extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.primary,
             borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
+            boxShadow: [
+              BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4))
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 20),
+              const Icon(Icons.shopping_bag_outlined,
+                  color: Colors.white, size: 20),
               const SizedBox(width: 6),
-              Text('$count', style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+              Text('$count',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w800)),
             ],
           ),
         ),

@@ -27,7 +27,8 @@ class FloatingCartBar extends ConsumerWidget {
     final subtotal = ref.watch(cartSubtotalProvider);
     final savings = ref.watch(cartSavingsProvider);
     final remaining = ref.watch(freeDeliveryRemainingProvider);
-    final products = ref.watch(cartItemsListProvider).map((item) => item.product).toList();
+    final products =
+        ref.watch(cartItemsListProvider).map((item) => item.product).toList();
 
     final String note;
     final Key noteKey;
@@ -71,7 +72,8 @@ class FloatingCartBar extends ConsumerWidget {
                     '$itemCount ${itemCount == 1 ? 'منتج' : 'منتجات'} · ${CurrencyFormatter.jod(subtotal)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w800),
                   ),
                   Text(
                     note,
@@ -79,7 +81,9 @@ class FloatingCartBar extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption.copyWith(
-                      color: savings > 0 ? const Color(0xFF9FE5B5) : Colors.white70,
+                      color: savings > 0
+                          ? const Color(0xFF9FE5B5)
+                          : Colors.white70,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -94,12 +98,15 @@ class FloatingCartBar extends ConsumerWidget {
                 foregroundColor: AppColors.primary,
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('عرض السلة', style: AppTextStyles.button.copyWith(color: AppColors.primary)),
+                  Text('عرض السلة',
+                      style: AppTextStyles.button
+                          .copyWith(color: AppColors.primary)),
                   const SizedBox(width: 4),
                   const Icon(Icons.chevron_left, size: 20),
                 ],

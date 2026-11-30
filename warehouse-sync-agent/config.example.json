@@ -21,6 +21,8 @@
     "poll_seconds": 300
   },
 
+  "auto_insert_new": true,
+  "fallback_category_name": "غير مصنف",
   "deactivate_missing": false,
   "missing_safety_ratio": 0.5,
   "low_stock_threshold": 5,

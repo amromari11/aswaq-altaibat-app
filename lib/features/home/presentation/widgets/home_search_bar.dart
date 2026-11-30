@@ -59,7 +59,12 @@ class HomeSearchBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4))],
+                boxShadow: [
+                  BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4))
+                ],
               ),
               child: const Icon(Icons.tune, color: Colors.white),
             ),
@@ -105,7 +110,8 @@ class HomeSearchBar extends StatelessWidget {
                         onPressed: onVoice,
                         icon: Icon(
                           listening ? Icons.mic : Icons.mic_none,
-                          color: listening ? AppColors.accent : AppColors.primary,
+                          color:
+                              listening ? AppColors.accent : AppColors.primary,
                         ),
                       ),
                     if (onVoice != null && onScan != null)
@@ -115,7 +121,8 @@ class HomeSearchBar extends StatelessWidget {
                         key: scanKey,
                         tooltip: 'مسح الباركود',
                         onPressed: onScan,
-                        icon: const Icon(Icons.qr_code_scanner, color: AppColors.primary),
+                        icon: const Icon(Icons.qr_code_scanner,
+                            color: AppColors.primary),
                       ),
                   ],
                 ),

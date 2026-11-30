@@ -57,7 +57,10 @@ class CategoryPillRow extends StatelessWidget {
                 width: 30,
                 height: 30,
                 color: Colors.white,
-                child: CategoryImage(imageUrl: category.imageUrl, cacheWidth: 90, padding: const EdgeInsets.all(2)),
+                child: CategoryImage(
+                    imageUrl: category.imageUrl,
+                    cacheWidth: 90,
+                    padding: const EdgeInsets.all(2)),
               ),
             ),
           );
@@ -68,7 +71,12 @@ class CategoryPillRow extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({super.key, required this.label, required this.selected, required this.onTap, required this.leading});
+  const _Pill(
+      {super.key,
+      required this.label,
+      required this.selected,
+      required this.onTap,
+      required this.leading});
 
   final String label;
   final bool selected;
@@ -91,23 +99,32 @@ class _Pill extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : AppColors.surface,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.border),
+            border: Border.all(
+                color: selected ? AppColors.primary : AppColors.border),
             boxShadow: selected
-                ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4))]
+                ? [
+                    BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4))
+                  ]
                 : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconTheme(
-                data: IconThemeData(color: selected ? Colors.white : AppColors.primary),
-                child: SizedBox(width: 30, height: 30, child: Center(child: leading)),
+                data: IconThemeData(
+                    color: selected ? Colors.white : AppColors.primary),
+                child: SizedBox(
+                    width: 30, height: 30, child: Center(child: leading)),
               ),
               const SizedBox(width: 6),
               Text(
                 label,
                 maxLines: 1,
-                style: AppTextStyles.bodyMedium.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: 13),
+                style: AppTextStyles.bodyMedium.copyWith(
+                    color: fg, fontWeight: FontWeight.w800, fontSize: 13),
               ),
             ],
           ),

@@ -16,7 +16,11 @@ import '../../domain/entities/product.dart';
 /// Without one (most of the 11,000+ products for now) it shows its category's picture, framed on the
 /// same white tile and marked "صورة توضيحية" so nobody mistakes it for the exact product.
 class ProductImage extends ConsumerWidget {
-  const ProductImage({super.key, required this.product, this.radius = 14, this.bordered = true});
+  const ProductImage(
+      {super.key,
+      required this.product,
+      this.radius = 14,
+      this.bordered = true});
 
   final Product product;
   final double radius;
@@ -61,7 +65,8 @@ class ProductImage extends ConsumerWidget {
                     child: const ColoredBox(color: Colors.white),
                   ),
                   // A picture that fails to load is no worse than having none.
-                  errorWidget: (_, __, ___) => _CategoryFallback(categoryUrl: categoryUrl),
+                  errorWidget: (_, __, ___) =>
+                      _CategoryFallback(categoryUrl: categoryUrl),
                 ),
         ),
       ),
@@ -100,7 +105,9 @@ class _CategoryFallback extends StatelessWidget {
                 key: ProductImage.brandKey,
                 child: FractionallySizedBox(
                   widthFactor: 0.62,
-                  child: Opacity(opacity: 0.35, child: Image.asset(BrandLogo.asset, fit: BoxFit.contain)),
+                  child: Opacity(
+                      opacity: 0.35,
+                      child: Image.asset(BrandLogo.asset, fit: BoxFit.contain)),
                 ),
               ),
             if (hasPhoto)
@@ -108,7 +115,8 @@ class _CategoryFallback extends StatelessWidget {
                 alignment: Alignment.bottomCenter,
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(20),
@@ -127,7 +135,6 @@ class _CategoryFallback extends StatelessWidget {
     );
   }
 }
-
 
 /// A product's picture without the framing tile or the "illustrative" label —
 /// for tiny uses (the cart bar). Its own picture, else its category's.

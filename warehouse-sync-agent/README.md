@@ -4,9 +4,12 @@
 غير المتوفرة من التطبيق (`is_active = stock_quantity > 0`).
 
 ## How it works
-- Products are matched by `sku` (= POS barcode) and **updated only** — the agent never creates
-  products. New items still come in through the admin import (they need a category).
-  Unknown barcodes are logged as "غير موجود في التطبيق" and retried hourly.
+- Products are matched by `sku` (= POS barcode). **New barcodes are inserted automatically** into the
+  fallback category `fallback_category_name` (default "غير مصنف", the same one `import_products.py` uses;
+  created if missing) with `is_active = stock_quantity > 0`, so new arrivals show up in the app.
+  Recategorise them later in the admin dashboard. Set `auto_insert_new: false` to only update existing items
+  (unknown barcodes are then logged and retried hourly). Keep the fallback category active, otherwise the
+  DB trigger from migration 017 keeps its products hidden.
 - Delta sync: price/quantity per barcode is cached in `sync_state.sqlite`; only changed rows are sent.
 - Sets `price`, `stock_quantity`, `is_active`, and `stock_status` (low ≤ `low_stock_threshold`).
 - Rows with no barcode, price ≤ 0, or a non-numeric quantity are skipped (same junk-row rule as `import_products.py`).

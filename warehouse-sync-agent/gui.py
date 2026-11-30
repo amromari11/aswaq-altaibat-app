@@ -69,7 +69,7 @@ def run_gui(engine, runner, start_minimized: bool = False) -> None:
             vars_["last"].set(engine.last_ok_time.strftime("%Y-%m-%d  %H:%M:%S") if engine.last_ok_time else "لم تنجح بعد")
             if res.ok:
                 vars_["result"].set(f"{res.message} — قراءة {res.read}، محدَّث {res.updated}، "
-                                    f"غير موجود في التطبيق {res.unmatched}")
+                                    f"جديد {res.inserted}")
             else:
                 vars_["result"].set("فشل: " + res.message)
         try:
