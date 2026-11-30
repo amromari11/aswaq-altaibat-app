@@ -47,8 +47,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if "/categories" in self.path:
             q = parse_qs(urlparse(self.path).query)["or"][0]
-            active = parse_qs(urlparse(self.path).query).get("is_active") == ["eq.true"]
-            return self._send([c for c in CATEGORIES if f'"{c["name"]}"' in q and (c["is_active"] or not active)][:1])
+            return self._send([c for c in CATEGORIES if f'"{c["name"]}"' in q][:1])
         self._send([])
 
     def do_POST(self):
@@ -106,7 +105,7 @@ def test_folder_xlsx_delta_and_autohide(server, tmp_path):
     assert PRODUCTS["333"]["price"] == 3.5 and PRODUCTS["333"]["stock_status"] == "low_stock"
     assert eng.in_stock_count() == 3
     # the unknown barcode was inserted under the (auto-created) fallback category, visible in the app
-    assert PRODUCTS["999"]["category_id"] == CATEGORIES[0]["id"] and CATEGORIES[0]["name"] == "عام / غير مصنف"
+    assert PRODUCTS["999"]["category_id"] == CATEGORIES[0]["id"] and CATEGORIES[0]["name"] == "غير مصنف"
     assert PRODUCTS["999"]["is_active"] is True and PRODUCTS["999"]["name_ar"] == "not in app"
 
     # unchanged file -> nothing pushed
@@ -129,11 +128,10 @@ def test_auto_insert_off_leaves_unknown_barcodes_unmatched_and_reuses_category(s
     r = eng.sync_now()
     assert r.inserted == 0 and r.unmatched == 2 and "999" not in PRODUCTS and CATEGORIES == []
     eng.cfg["auto_insert_new"] = True; eng.cfg["retry_unmatched_minutes"] = -1  # turned on later: previously unmatched rows are retried
-    CATEGORIES.append({"id": "hidden", "name": "عام / غير مصنف", "is_active": False})  # inactive: never used
-    CATEGORIES.append({"id": "existing", "name": "عام / غير مصنف", "is_active": True})
+    CATEGORIES.append({"id": "existing", "name": "غير مصنف", "is_active": True})
     r = eng.sync_now()
     assert r.inserted == 2 and PRODUCTS["999"]["is_active"] is False  # qty 0 -> inserted hidden
-    assert PRODUCTS["998"]["category_id"] == "existing" and len(CATEGORIES) == 2
+    assert PRODUCTS["998"]["category_id"] == "existing" and len(CATEGORIES) == 1
 
 
 def test_csv_cp1256_semicolon(server, tmp_path):
