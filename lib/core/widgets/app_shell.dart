@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/assistant/presentation/widgets/assistant_chat_sheet.dart';
+import '../../features/assistant/presentation/widgets/assistant_fab.dart';
+import '../../features/cart/presentation/providers/cart_provider.dart';
 import '../../features/home/presentation/widgets/floating_cart_bar.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
 /// Bottom-nav shell: الرئيسية, المفضلة, طلباتي, العروض, حسابي — plus the
-/// floating cart bar, which overlays Home once the cart has items.
+/// floating cart bar, which overlays Home once the cart has items, and the
+/// AI assistant pill just above it.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -25,6 +29,7 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final cartShowing = ref.watch(cartItemCountProvider) > 0;
     return Scaffold(
       body: Stack(
         children: [
@@ -35,6 +40,15 @@ class AppShell extends ConsumerWidget {
               right: 16,
               bottom: 16,
               child: FloatingCartBar(onViewCart: () => context.push('/cart')),
+            ),
+          if (navigationShell.currentIndex == 0)
+            PositionedDirectional(
+              end: 16,
+              // Clear of the cart bar when it shows.
+              bottom: cartShowing ? 104 : 18,
+              child: AssistantFab(
+                onPressed: () => showAssistantSheet(context, onViewCart: () => context.push('/cart')),
+              ),
             ),
         ],
       ),

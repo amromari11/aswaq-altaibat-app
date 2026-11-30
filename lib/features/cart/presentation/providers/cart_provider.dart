@@ -52,6 +52,27 @@ class CartNotifier extends StateNotifier<Map<String, CartItem>> {
     return true;
   }
 
+  /// Adds several products at once (the assistant's "أضف السلة كاملة"),
+  /// each by [quantity] more units, with the same stock rules as [add].
+  /// Returns how many units were actually added.
+  int addAll(Iterable<({Product product, int quantity})> lines) {
+    final next = {...state};
+    var added = 0;
+    for (final line in lines) {
+      final product = line.product;
+      if (product.isOutOfStock || line.quantity <= 0) continue;
+      final current = next[product.id]?.quantity ?? 0;
+      var wanted = current + line.quantity;
+      if (product.stockQuantity > 0 && wanted > product.stockQuantity) wanted = product.stockQuantity;
+      if (wanted <= current) continue;
+      next[product.id] = CartItem(product: product, quantity: wanted);
+      added += wanted - current;
+      _syncUpsert(product.id, wanted);
+    }
+    if (added > 0) state = next;
+    return added;
+  }
+
   void decrement(Product product) {
     final existing = state[product.id];
     if (existing == null) return;
