@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/brand_logo.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../categories/presentation/providers/category_image_provider.dart';
 import '../../../categories/presentation/widgets/category_image.dart';
@@ -24,6 +25,8 @@ class ProductImage extends ConsumerWidget {
   final bool bordered;
 
   static const fallbackKey = ValueKey('product-image-fallback');
+  static const photoKey = ValueKey('product-image-photo');
+  static const brandKey = ValueKey('product-image-brand');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,6 +46,13 @@ class ProductImage extends ConsumerWidget {
               : CachedNetworkImage(
                   imageUrl: product.imageUrl!,
                   fit: BoxFit.contain,
+                  // A little air around the product, like the white margin the
+                  // admin adds when a picture is uploaded.
+                  imageBuilder: (context, provider) => Padding(
+                    key: ProductImage.photoKey,
+                    padding: const EdgeInsets.all(8),
+                    child: Image(image: provider, fit: BoxFit.contain),
+                  ),
                   memCacheWidth: 400,
                   fadeInDuration: const Duration(milliseconds: 150),
                   placeholder: (_, __) => Shimmer.fromColors(
@@ -76,13 +86,23 @@ class _CategoryFallback extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             const ColoredBox(color: AppColors.tile),
-            // The cutout sits above the "illustrative" pill, never under it.
-            CategoryImage(
-              imageUrl: categoryUrl,
-              iconColor: AppColors.textMuted,
-              cacheWidth: 300,
-              padding: EdgeInsets.fromLTRB(12, 12, 12, hasPhoto ? 26 : 12),
-            ),
+            // The cutout sits above the "illustrative" pill, never under it;
+            // with no category picture either, the store's logo, faded.
+            if (hasPhoto)
+              CategoryImage(
+                imageUrl: categoryUrl,
+                iconColor: AppColors.textMuted,
+                cacheWidth: 300,
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 26),
+              )
+            else
+              Center(
+                key: ProductImage.brandKey,
+                child: FractionallySizedBox(
+                  widthFactor: 0.62,
+                  child: Opacity(opacity: 0.35, child: Image.asset(BrandLogo.asset, fit: BoxFit.contain)),
+                ),
+              ),
             if (hasPhoto)
               Align(
                 alignment: Alignment.bottomCenter,

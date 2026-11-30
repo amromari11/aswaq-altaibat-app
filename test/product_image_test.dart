@@ -79,12 +79,12 @@ void main() {
   });
 
   testWidgets(
-      'a category with no picture falls back to a plain icon, without the illustrative label',
+      'a category with no picture falls back to the faded store logo, without the illustrative label',
       (tester) async {
     await tester.pumpWidget(_app(_product(category: 'bare')));
     await _settle(tester);
     expect(find.byKey(ProductImage.fallbackKey), findsOneWidget);
-    expect(find.byIcon(Icons.local_grocery_store_outlined), findsOneWidget);
+    expect(find.byKey(ProductImage.brandKey), findsOneWidget);
     expect(find.text('صورة توضيحية'), findsNothing);
   });
 
