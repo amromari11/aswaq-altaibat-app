@@ -11,9 +11,13 @@ class HomeRepository {
   Future<List<Category>> fetchCategories() async {
     final rows = await _client
         .from('categories')
-        .select()
+        // Only categories with at least one in-stock product: `categories`
+        // has no stock column of its own, so inner-join one sellable product.
+        .select('*, products!products_category_id_fkey!inner(id)')
         .eq('is_active', true)
-        .gt('stock_quantity', 0)
+        .eq('products.is_active', true)
+        .gt('products.stock_quantity', 0)
+        .limit(1, referencedTable: 'products')
         .order('display_order', ascending: true)
         .order('name_ar', ascending: true);
 
