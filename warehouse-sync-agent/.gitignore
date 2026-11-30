@@ -1,0 +1,8 @@
+config.json
+*.sqlite
+*.log
+build/
+dist/
+*.spec
+__pycache__/
+.pytest_cache/

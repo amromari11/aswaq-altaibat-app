@@ -1,0 +1,30 @@
+{
+  "supabase_url": "https://YOUR-PROJECT.supabase.co",
+  "supabase_service_key": "PASTE-SERVICE-ROLE-KEY-HERE",
+
+  "mode": "folder",
+
+  "folder": {
+    "path": "C:\\AltaibatPOS\\Exports",
+    "fallback_poll_seconds": 600,
+    "columns": {
+      "barcode": ["barcode", "sku", "رقم المادة", "الباركود"],
+      "name": ["name", "description", "الوصف", "اسم المادة"],
+      "price": ["price", "سعر البيع", "السعر"],
+      "stock_quantity": ["stock_quantity", "quantity", "qty", "الكمية", "الرصيد"]
+    }
+  },
+
+  "database": {
+    "url": "mssql+pyodbc://USER:PASSWORD@POS_SERVER/POSDB?driver=ODBC+Driver+17+for+SQL+Server",
+    "query": "SELECT barcode, name, price, stock_quantity FROM Items",
+    "poll_seconds": 300
+  },
+
+  "deactivate_missing": false,
+  "missing_safety_ratio": 0.5,
+  "low_stock_threshold": 5,
+  "retry_unmatched_minutes": 60,
+  "state_file": "sync_state.sqlite",
+  "log_file": "sync_agent.log"
+}

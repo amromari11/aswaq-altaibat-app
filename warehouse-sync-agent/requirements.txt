@@ -1,0 +1,8 @@
+requests>=2.31
+SQLAlchemy>=2.0
+pyodbc>=5.0        # SQL Server via ODBC (skip if the POS is SQLite/MySQL)
+PyMySQL>=1.1       # MySQL (skip if not used)
+watchdog>=4.0
+openpyxl>=3.1
+pystray>=0.19      # system tray icon (optional: the app still runs without it)
+Pillow>=10.0
