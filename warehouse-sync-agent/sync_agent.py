@@ -6,8 +6,8 @@ Two sources (config "mode"):
 
 Only changed rows are pushed (state cached in a tiny local SQLite file).
 Products are matched by `sku` (= POS barcode). Barcodes not yet in Supabase are
-inserted automatically (config `auto_insert_new`) into the fallback category
-"غير مصنف" (same one import_products.py uses; created if missing) so they show up
+inserted automatically (config `auto_insert_new`) into the active fallback category
+"عام / غير مصنف" (created if missing; the hidden "غير مصنف" from the POS import is not used) so they show up
 in the app; recategorise them later in the admin dashboard. `is_active` follows
 `stock_quantity > 0`.
 
@@ -98,7 +98,7 @@ def load_config(path: Path) -> dict:
     cfg.setdefault("low_stock_threshold", 5)
     cfg.setdefault("retry_unmatched_minutes", 60)
     cfg.setdefault("auto_insert_new", True)
-    cfg.setdefault("fallback_category_name", "غير مصنف")
+    cfg.setdefault("fallback_category_name", "عام / غير مصنف")
     cfg.setdefault("state_file", "sync_state.sqlite")
     cfg.setdefault("log_file", "sync_agent.log")
     cfg.setdefault("folder", {}).setdefault("columns", DEFAULT_COLUMNS)
@@ -290,17 +290,18 @@ class SupabaseClient:
         return set()
 
     def fallback_category_id(self, name: str) -> str:
-        """id of the (active) fallback category called ``name``; created when it doesn't exist."""
+        """id of the ACTIVE fallback category called ``name``; created when there is none.
+
+        Inactive categories are ignored on purpose: the migration 017 trigger forces products in a hidden
+        category to is_active = false (the live "غير مصنف" from the POS import is hidden)."""
         base = self.url.rsplit("/", 1)[0]
         quoted = '"' + name.replace('"', '""') + '"'
         r = self.session.get(f"{base}/categories", params={
-            "select": "id,is_active", "or": f"(name.eq.{quoted},name_ar.eq.{quoted})", "limit": "1"}, timeout=30)
+            "select": "id", "is_active": "eq.true", "or": f"(name.eq.{quoted},name_ar.eq.{quoted})", "limit": "1"}, timeout=30)
         if r.status_code >= 400:
             raise RuntimeError(f"Supabase {r.status_code}: {r.text[:200]}")
         rows = r.json()
         if rows:
-            if not rows[0].get("is_active", True):
-                log.warning("Fallback category '%s' is inactive: new items stay hidden until you activate it", name)
             return rows[0]["id"]
         r = self.session.post(f"{base}/categories", data=json.dumps(
             {"name": name, "name_ar": name, "is_active": True}), timeout=30)
